@@ -48,7 +48,7 @@ root@soulz3r:~# _
 |:--|:--|
 |[yap](https://github.com/soulz3r/yap)|Started making a C project tool. This seemed like a reasonable decision at the time. Existing solutions were apparently doing too well.|
 |[yap.nvim](https://github.com/soulz3r/yap.nvim)|The C project tool needed a Neovim plugin. Apparently.|
-|[nvim](https://github.com/soulz3r/nvim)|My editor configuration. It has its own projects now.|
+|[cvim](https://github.com/soulz3r/cvim)|My editor configuration. It has its own projects now.|
 |[caelestia-dot-files](https://github.com/soulz3r/caelestia-dot-files)|Changed a few desktop settings. A few hundred more followed.|
 
 ### `/tmp/thoughts`
