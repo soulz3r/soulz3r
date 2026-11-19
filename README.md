@@ -29,7 +29,7 @@ root@soulz3r:~# _
 |Primary language|C|
 |Secondary language|Lua, under protest|
 |Favourite environment|Terminal|
-|Current process|Overengineering|
+|Current process|Overethinking|
 |Known weakness|Pointers|
 |Normal hobbies|Still investigating|
 |Exit status|UNKNOWN / probably(1)|
