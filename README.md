@@ -24,15 +24,15 @@ root@soulz3r:~# _
 
 ### `/sys/about`
 
-|Property|Current state|
-|:--|:--|
-|Primary language|C|
-|Secondary language|Lua, under protest|
-|Favourite environment|Terminal|
-|Current process|Overethinking|
-|Known weakness|Pointers|
-|Normal hobbies|Still investigating|
-|Exit status|UNKNOWN / probably(1)|
+| Property              | Current state         |
+| :-------------------- | :-------------------- |
+| Primary language      | C                     |
+| Secondary language    | Lua, under protest    |
+| Favourite environment | Terminal              |
+| Current process       | Overethinking         |
+| Known weakness        | Pointers              |
+| Normal hobbies        | Still investigating   |
+| Exit status           | UNKNOWN / probably(1) |
 
 ### `/var/lib/obsessions`
 
@@ -44,12 +44,11 @@ root@soulz3r:~# _
 
 ### `/var/log/incidents`
 
-|Project|What happened|
-|:--|:--|
-|[yap](https://github.com/soulz3r/yap)|Started making a C project tool. This seemed like a reasonable decision at the time. Existing solutions were apparently doing too well.|
-|[yap.nvim](https://github.com/soulz3r/yap.nvim)|The C project tool needed a Neovim plugin. Apparently.|
-|[cvim](https://github.com/soulz3r/cvim)|My editor configuration. It has its own projects now.|
-|[caelestia-dot-files](https://github.com/soulz3r/caelestia-dot-files)|Changed a few desktop settings. A few hundred more followed.|
+| Project                                         | What happened                                                                                                                           |
+| :---------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------- |
+| [cvim](https://github.com/soulz3r/cvim)         | My editor configuration. It has its own projects now.                                                                                   |
+| [yap.nvim](https://github.com/soulz3r/yap.nvim) | The C project tool needed a Neovim plugin. Apparently.                                                                                  |
+| [yap](https://github.com/soulz3r/yap)           | Started making a C project tool. This seemed like a reasonable decision at the time. Existing solutions were apparently doing too well. |
 
 ### `/tmp/thoughts`
 
