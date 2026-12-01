@@ -48,7 +48,6 @@ root@soulz3r:~# _
 | :---------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------- |
 | [cvim](https://github.com/soulz3r/cvim)         | My editor configuration. It has its own projects now.                                                                                   |
 | [yap.nvim](https://github.com/soulz3r/yap.nvim) | The C project tool needed a Neovim plugin. Apparently.                                                                                  |
-| [yap](https://github.com/soulz3r/yap)           | Started making a C project tool. This seemed like a reasonable decision at the time. Existing solutions were apparently doing too well. |
 
 ### `/tmp/thoughts`
 
