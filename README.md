@@ -72,8 +72,8 @@ I write **C**, build terminal-first tools, and care about the small details.
 
 <p>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/github-contribution-grid-snake-dark.svg">
-    <img src="./assets/github-contribution-grid-snake.svg" alt="GitHub contribution graph snake animation" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/live-contribution-snake-dark.svg">
+    <img src="./assets/live-contribution-snake-light.svg" alt="GitHub contribution graph snake animation" width="100%">
   </picture>
 </p>
 
