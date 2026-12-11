@@ -1335,7 +1335,7 @@ def render_contribution_snake_svg(data: dict, theme_id: str, mode: str, span: in
     grid = data.get("grid") or demo_contrib_grid(handle)
     snake_col, dots = resolve_snake_palette(theme_id, mode, t, accent)
     defs, chrome, top, pad = render_theme_frame(
-        uid, theme_id, mode, t, w, h, "CONTRIBUTION SNAKE", f"@{fit_text(handle, 110, 9.5, True)} · {total:,} COMMITS"
+        uid, theme_id, mode, t, w, h, "PUBLIC CONTRIBUTION SNAKE", f"@{fit_text(handle, 110, 9.5, True)} · {total:,} PUBLIC"
     )
 
     cols, rows = 53, 7
@@ -1520,11 +1520,12 @@ def compute_streak_stats(calendar_data: dict) -> dict:
         raise RuntimeError("Cannot calculate a contribution streak without dated GitHub contribution data")
 
     counts = {day: count for day, count in dated_counts}
-    today = datetime.now(timezone.utc).date()
+    calendar_end = dated_counts[-1][0]
 
-    # GitHub counts an ongoing streak through today when there is activity today.
-    # Otherwise, yesterday is the last possible day of an active streak.
-    streak_end = today if counts.get(today, 0) > 0 else today - timedelta(days=1)
+    # Use GitHub's last returned calendar date instead of the runner clock. This
+    # keeps the streak aligned with GitHub's contribution-calendar timezone.
+    streak_end = calendar_end if counts.get(calendar_end, 0) > 0 else calendar_end - timedelta(days=1)
+    today = calendar_end
     current = 0
     cursor = streak_end
     while counts.get(cursor, 0) > 0:
@@ -1568,7 +1569,7 @@ def render_commit_streak_svg(data: dict, theme_id: str, mode: str, span: int, ac
     total = int(data.get("total") or cur)
     last14 = data.get("last14") or [1] * 14
     defs, chrome, top, pad = render_theme_frame(
-        uid, theme_id, mode, t, w, h, "STREAK", f"@{fit_text(handle, 100, 9, True)}" if wide else "LIVE"
+        uid, theme_id, mode, t, w, h, "PUBLIC STREAK", f"@{fit_text(handle, 100, 9, True)}" if wide else "PUBLIC"
     )
     fx = pad + (26 if wide else 18)
     fy = top + 14
@@ -1591,11 +1592,11 @@ def render_commit_streak_svg(data: dict, theme_id: str, mode: str, span: int, ac
     if wide:
         metrics = f"""
   <text x="{pad + 72}" y="{top + 34}" font-family='{head_font(theme_id)}' font-size="30" font-weight="800" fill="{t['ink']}">{cur}<tspan font-family='{FONT_MONO}' font-size="11" font-weight="700" fill="{t['accent']}"> DAYS</tspan></text>
-  <text x="{pad + 72}" y="{top + 52}" font-family='{FONT_MONO}' font-size="9.5" fill="{t['muted']}">{'CURRENT STREAK · ACTIVE' if cur else 'NO ACTIVE STREAK'}</text>
+  <text x="{pad + 72}" y="{top + 52}" font-family='{FONT_MONO}' font-size="9.5" fill="{t['muted']}">{'PUBLIC STREAK · ACTIVE' if cur else 'NO PUBLIC STREAK'}</text>
   <line x1="{w - pad - 118}" y1="{top + 8}" x2="{w - pad - 118}" y2="{top + 62}" stroke="{t['borderSoft']}" stroke-width="0.9"/>
   <text x="{w - pad - 104}" y="{top + 21}" font-family='{FONT_MONO}' font-size="8.5" fill="{t['muted']}">LONGEST</text>
   <text x="{w - pad - 104}" y="{top + 37}" font-family='{head_font(theme_id)}' font-size="15" font-weight="800" fill="{t['ink']}">{best}d</text>
-  <text x="{w - pad - 104}" y="{top + 52}" font-family='{FONT_MONO}' font-size="8.5" fill="{t['muted']}">YEAR <tspan fill="{t['sub']}" font-weight="700">{total:,}</tspan></text>"""
+  <text x="{w - pad - 104}" y="{top + 52}" font-family='{FONT_MONO}' font-size="8.5" fill="{t['muted']}">PUBLIC <tspan fill="{t['sub']}" font-weight="700">{total:,}</tspan></text>"""
     else:
         metrics = f"""
   <text x="{pad + 56}" y="{top + 36}" font-family='{head_font(theme_id)}' font-size="28" font-weight="800" fill="{t['ink']}">{cur}<tspan font-family='{FONT_MONO}' font-size="10" fill="{t['accent']}">d</tspan></text>
@@ -1608,8 +1609,8 @@ def render_commit_streak_svg(data: dict, theme_id: str, mode: str, span: int, ac
         if animated
         else ""
     )
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="Commit Streak: {cur} days">
-  <title>Contribution Streak — {cur} days</title>{f'<defs>{defs}</defs>' if defs else ''}
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="Public Contribution Streak: {cur} days">
+  <title>Public Contribution Streak — {cur} days</title>{f'<defs>{defs}</defs>' if defs else ''}
   {style_block}
   {chrome}
   {flame_svg}
