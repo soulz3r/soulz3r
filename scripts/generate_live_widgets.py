@@ -1206,9 +1206,27 @@ def demo_contrib_grid(handle: str) -> list[list[int]]:
 
 
 def fetch_contribution_snake(username: str, token: str, demo: bool) -> dict:
-    handle = (username or "developer").lstrip("@")
-    if demo or not token:
-        return {"username": handle, "total": 1284, "grid": demo_contrib_grid(handle)}
+    handle = (username or "").lstrip("@")
+    if not handle:
+        raise RuntimeError("A GitHub username is required to fetch contribution data")
+
+    if demo:
+        grid = demo_contrib_grid(handle)
+        today = datetime.now(timezone.utc).date()
+        flat = [level for column in grid for level in column]
+        first_day = today - timedelta(days=len(flat) - 1)
+        days = [
+            {
+                "date": (first_day + timedelta(days=index)).isoformat(),
+                "contributionCount": 1 if level > 0 else 0,
+            }
+            for index, level in enumerate(flat)
+        ]
+        return {"username": handle, "total": 1284, "grid": grid, "days": days}
+
+    if not token:
+        raise RuntimeError("GITHUB_TOKEN is missing; refusing to publish demo contribution data")
+
     level_map = {
         "NONE": 0,
         "FIRST_QUARTILE": 1,
@@ -1224,6 +1242,8 @@ def fetch_contribution_snake(username: str, token: str, demo: bool) -> dict:
             totalContributions
             weeks {
               contributionDays {
+                date
+                contributionCount
                 contributionLevel
               }
             }
@@ -1232,6 +1252,7 @@ def fetch_contribution_snake(username: str, token: str, demo: bool) -> dict:
       }
     }
     """
+
     try:
         payload = json.dumps({"query": query, "variables": {"login": handle}}).encode("utf-8")
         req = urllib.request.Request(
@@ -1240,31 +1261,68 @@ def fetch_contribution_snake(username: str, token: str, demo: bool) -> dict:
             headers={
                 "Authorization": f"Bearer {token}",
                 "Content-Type": "application/json",
-                "User-Agent": "GitSkins-LiveWidgets/0.7",
+                "User-Agent": "GitSkins-LiveWidgets/1.0",
             },
             method="POST",
         )
         with urllib.request.urlopen(req, timeout=14) as resp:
             body = json.loads(resp.read().decode("utf-8"))
-        cal = body["data"]["user"]["contributionsCollection"]["contributionCalendar"]
-        weeks = cal.get("weeks") or []
+
+        if body.get("errors"):
+            raise RuntimeError(f"GitHub GraphQL returned errors: {body['errors']}")
+
+        user = (body.get("data") or {}).get("user")
+        if not isinstance(user, dict):
+            raise RuntimeError(f"GitHub user @{handle} was not returned by the contribution API")
+
+        calendar = (
+            (user.get("contributionsCollection") or {})
+            .get("contributionCalendar")
+        )
+        if not isinstance(calendar, dict):
+            raise RuntimeError("GitHub did not return a contribution calendar")
+
+        weeks = calendar.get("weeks") or []
+        if not weeks:
+            raise RuntimeError("GitHub returned an empty contribution calendar")
+
         grid: list[list[int]] = []
-        for wk in weeks[-53:]:
-            days = wk.get("contributionDays") or []
-            col = [level_map.get(str(d.get("contributionLevel", "NONE")), 0) for d in days[:7]]
-            while len(col) < 7:
-                col.append(0)
-            grid.append(col)
+        days: list[dict[str, object]] = []
+        for week in weeks[-53:]:
+            week_days = week.get("contributionDays") or []
+            column: list[int] = []
+            for day in week_days[:7]:
+                column.append(level_map.get(str(day.get("contributionLevel", "NONE")), 0))
+                date_value = day.get("date")
+                if date_value:
+                    days.append({
+                        "date": str(date_value),
+                        "contributionCount": int(day.get("contributionCount") or 0),
+                    })
+            while len(column) < 7:
+                column.append(0)
+            grid.append(column)
+
         while len(grid) < 53:
             grid.insert(0, [0] * 7)
+
+        days.sort(key=lambda item: str(item["date"]))
+        if not days:
+            raise RuntimeError("GitHub returned no dated contribution days")
+
+        total = int(calendar.get("totalContributions") or 0)
+        print(
+            f"[github] fetched @{handle}'s contribution calendar: "
+            f"{total} contributions across {len(days)} days"
+        )
         return {
             "username": handle,
-            "total": int(cal.get("totalContributions", 0)),
+            "total": total,
             "grid": grid[:53],
+            "days": days,
         }
     except Exception as exc:
-        print(f"[warn] contribution-snake fetch failed ({exc}), using fallback", file=sys.stderr)
-        return {"username": handle, "total": 1284, "grid": demo_contrib_grid(handle)}
+        raise RuntimeError(f"GitHub contribution fetch failed: {exc}") from exc
 
 
 def render_contribution_snake_svg(data: dict, theme_id: str, mode: str, span: int, accent: str, animated: bool) -> str:
@@ -1446,32 +1504,53 @@ def render_contrib_skyline_svg(data: dict, theme_id: str, mode: str, span: int, 
 
 
 def compute_streak_stats(calendar_data: dict) -> dict:
-    grid = calendar_data.get("grid") or []
-    flat = [lvl for col in grid for lvl in col]
-    if not flat:
-        return {"username": calendar_data.get("username", "developer"), "current": 42, "longest": 96, "total": 1284, "last14": [1] * 14}
+    raw_days = calendar_data.get("days") or []
+    dated_counts: list[tuple[object, int]] = []
+
+    for entry in raw_days:
+        try:
+            day = datetime.fromisoformat(str(entry["date"])).date()
+            count = max(0, int(entry.get("contributionCount") or 0))
+        except (KeyError, TypeError, ValueError):
+            continue
+        dated_counts.append((day, count))
+
+    dated_counts.sort(key=lambda item: item[0])
+    if not dated_counts:
+        raise RuntimeError("Cannot calculate a contribution streak without dated GitHub contribution data")
+
+    counts = {day: count for day, count in dated_counts}
+    today = datetime.now(timezone.utc).date()
+
+    # GitHub counts an ongoing streak through today when there is activity today.
+    # Otherwise, yesterday is the last possible day of an active streak.
+    streak_end = today if counts.get(today, 0) > 0 else today - timedelta(days=1)
+    current = 0
+    cursor = streak_end
+    while counts.get(cursor, 0) > 0:
+        current += 1
+        cursor -= timedelta(days=1)
+
     longest = 0
     run = 0
-    for v in flat:
-        if v > 0:
-            run += 1
+    previous_day = None
+    for day, count in dated_counts:
+        if count > 0:
+            run = run + 1 if previous_day == day - timedelta(days=1) else 1
             longest = max(longest, run)
         else:
             run = 0
-    cur = 0
-    idx = len(flat) - 1
-    if idx >= 0 and flat[idx] == 0:
-        idx -= 1
-    while idx >= 0 and flat[idx] > 0:
-        cur += 1
-        idx -= 1
-    last14 = [1 if v > 0 else 0 for v in flat[-14:]]
-    while len(last14) < 14:
-        last14.insert(0, 0)
+        previous_day = day
+
+    last14 = [
+        1 if counts.get(today - timedelta(days=13 - index), 0) > 0 else 0
+        for index in range(14)
+    ]
+
     return {
-        "username": calendar_data.get("username", "developer"),
-        "current": cur,
-        "longest": max(longest, cur),
+        "username": calendar_data.get("username", ""),
+        "current": current,
+        "longest": max(longest, current),
         "total": int(calendar_data.get("total") or 0),
         "last14": last14,
     }
@@ -1512,7 +1591,7 @@ def render_commit_streak_svg(data: dict, theme_id: str, mode: str, span: int, ac
     if wide:
         metrics = f"""
   <text x="{pad + 72}" y="{top + 34}" font-family='{head_font(theme_id)}' font-size="30" font-weight="800" fill="{t['ink']}">{cur}<tspan font-family='{FONT_MONO}' font-size="11" font-weight="700" fill="{t['accent']}"> DAYS</tspan></text>
-  <text x="{pad + 72}" y="{top + 52}" font-family='{FONT_MONO}' font-size="9.5" fill="{t['muted']}">CURRENT STREAK · ACTIVE</text>
+  <text x="{pad + 72}" y="{top + 52}" font-family='{FONT_MONO}' font-size="9.5" fill="{t['muted']}">{'CURRENT STREAK · ACTIVE' if cur else 'NO ACTIVE STREAK'}</text>
   <line x1="{w - pad - 118}" y1="{top + 8}" x2="{w - pad - 118}" y2="{top + 62}" stroke="{t['borderSoft']}" stroke-width="0.9"/>
   <text x="{w - pad - 104}" y="{top + 21}" font-family='{FONT_MONO}' font-size="8.5" fill="{t['muted']}">LONGEST</text>
   <text x="{w - pad - 104}" y="{top + 37}" font-family='{head_font(theme_id)}' font-size="15" font-weight="800" fill="{t['ink']}">{best}d</text>
@@ -1530,7 +1609,7 @@ def render_commit_streak_svg(data: dict, theme_id: str, mode: str, span: int, ac
         else ""
     )
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="Commit Streak: {cur} days">
-  <title>Commit Streak — {cur} days</title>{f'<defs>{defs}</defs>' if defs else ''}
+  <title>Contribution Streak — {cur} days</title>{f'<defs>{defs}</defs>' if defs else ''}
   {style_block}
   {chrome}
   {flame_svg}
