@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="846" height="122" viewBox="0 0 846 122" role="img" aria-label="Be yourself, everyone else is already taken!">
+  <title>MANIFESTO</title>
+  <style>
+    @keyframes blink_quote-swiss-bauhaus-pixel-light-c4-zip-bottom-r1-l-0-quote-banner-ynnb8 { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.15; } }
+    .cur-quote-swiss-bauhaus-pixel-light-c4-zip-bottom-r1-l-0-quote-banner-ynnb8 { animation: blink_quote-swiss-bauhaus-pixel-light-c4-zip-bottom-r1-l-0-quote-banner-ynnb8 1.4s steps(1, end) infinite; }
+    @media (prefers-reduced-motion: reduce) { .cur-quote-swiss-bauhaus-pixel-light-c4-zip-bottom-r1-l-0-quote-banner-ynnb8 { animation: none !important; } }
+  </style>
+  
+  <rect x="0.5" y="0.5" width="845" height="121" fill="#FAF9F5" stroke="#0A0A0A" stroke-width="1"/>
+  <rect x="1" y="1" width="844" height="26" fill="#FFFFFF"/>
+  <line x1="0.5" y1="27.5" x2="845.5" y2="27.5" stroke="#0A0A0A" stroke-width="1"/>
+  <rect x="14" y="11" width="6" height="6" fill="#00A3CC" shape-rendering="crispEdges"/>
+  <text x="27" y="18" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="10" font-weight="700" letter-spacing="0.4" fill="#0A0A0A">(manifesto)</text>
+  <text x="832" y="18" text-anchor="end" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="9.5" fill="#71717A">NOTE // 01</text>
+  <rect x="16" y="44" width="14" height="62" fill="#7CC4FA"/><path fill="#4CA4EC" shape-rendering="crispEdges" d="M22 44h6v6h-6zM16 50h14v6h-14zM22 56h6v6h-6zM22 80h6v6h-6zM16 86h14v6h-14zM22 92h6v6h-6z"/><rect x="16" y="44" width="14" height="62" fill="none" stroke="#0A0A0A" stroke-width="1"/>
+  <text x="42" y="71" font-family='"Inter Tight", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans CJK SC", Arial, sans-serif' font-size="15" font-weight="700" fill="#0A0A0A">Be yourself, everyone else is already taken!</text>
+  
+  <text x="42" y="103" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="10" letter-spacing="0.6" fill="#71717A">— Oscar Wilde</text>
+</svg>
