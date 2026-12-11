@@ -1638,7 +1638,7 @@ def render_commit_streak_svg(data: dict, theme_id: str, mode: str, span: int, ac
     )
     if wide:
         metrics = f"""
-  <text x="{pad + 72}" y="{top + 34}" font-family='{head_font(theme_id)}' font-size="30" font-weight="800" fill="{t['ink']}">{cur}<tspan font-family='{FONT_MONO}' font-size="11" font-weight="700" fill="{t['accent']}"> DAYS</tspan></text>
+  <text x="{pad + 72}" y="{top + 34}" font-family='{head_font(theme_id)}' font-size="30" font-weight="800" fill="{t['ink']}">{cur}<tspan font-family='{FONT_MONO}' font-size="11" font-weight="700" fill="{t['accent']}"> {'DAY' if cur == 1 else 'DAYS'}</tspan></text>
   <text x="{pad + 72}" y="{top + 52}" font-family='{FONT_MONO}' font-size="9.5" fill="{t['muted']}">{'CURRENT STREAK' if cur else 'NO CURRENT STREAK'}</text>
   <line x1="{w - pad - 118}" y1="{top + 8}" x2="{w - pad - 118}" y2="{top + 62}" stroke="{t['borderSoft']}" stroke-width="0.9"/>
   <text x="{w - pad - 104}" y="{top + 21}" font-family='{FONT_MONO}' font-size="8.5" fill="{t['muted']}">LONGEST</text>
@@ -1656,8 +1656,8 @@ def render_commit_streak_svg(data: dict, theme_id: str, mode: str, span: int, ac
         if animated
         else ""
     )
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="GitHub Contribution Streak: {cur} days">
-  <title>GitHub Contribution Streak — {cur} days</title>{f'<defs>{defs}</defs>' if defs else ''}
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="GitHub Contribution Streak: {cur} {'day' if cur == 1 else 'days'}">
+  <title>GitHub Contribution Streak — {cur} {'day' if cur == 1 else 'days'}</title>{f'<defs>{defs}</defs>' if defs else ''}
   {style_block}
   {chrome}
   {flame_svg}
