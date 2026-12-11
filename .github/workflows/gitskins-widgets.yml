@@ -35,9 +35,19 @@ jobs:
       - name: Validate SVG templates
         run: python scripts/generate_live_widgets.py --check-all
 
+      - name: Require contribution-read token
+        env:
+          CONTRIBUTIONS_TOKEN: ${{ secrets.CONTRIBUTIONS_TOKEN }}
+        run: |
+          if [ -z "$CONTRIBUTIONS_TOKEN" ]; then
+            echo "::error title=Missing contribution token::Create a GitHub classic PAT with only the read:user scope and save it as the repository Actions secret CONTRIBUTIONS_TOKEN."
+            exit 1
+          fi
+
       - name: Generate account-connected GitHub widgets
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CONTRIBUTIONS_TOKEN: ${{ secrets.CONTRIBUTIONS_TOKEN }}
         run: |
           python scripts/generate_live_widgets.py \
             --username "soulz3r" \
