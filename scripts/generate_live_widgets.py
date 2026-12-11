@@ -671,12 +671,19 @@ def fetch_live_weather(city: str, unit: str, demo: bool) -> dict:
 
 
 def fetch_wakatime_weekly(api_key: str, demo: bool) -> dict:
-    if demo or not api_key:
+    if demo:
         return {
             "total": "38h 42m",
             "daily_avg": "5h 31m / day",
-            "editor": "VS Code",
+            "editor": "DEMO DATA",
             "langs": [("TypeScript", 44), ("Rust", 28), ("Python", 18), ("CSS", 10)],
+        }
+    if not api_key:
+        return {
+            "total": "NOT LINKED",
+            "daily_avg": "ADD API KEY",
+            "editor": "SETUP REQUIRED",
+            "langs": [("WAKATIME_API_KEY", 100)],
         }
     try:
         tok = base64.b64encode(f"{api_key}:".encode("utf-8")).decode("ascii")
@@ -700,8 +707,13 @@ def fetch_wakatime_weekly(api_key: str, demo: bool) -> dict:
             "langs": langs,
         }
     except Exception as exc:
-        print(f"[warn] wakatime fetch failed ({exc}), using fallback", file=sys.stderr)
-        return fetch_wakatime_weekly("", True)
+        print(f"[error] wakatime fetch failed: {exc}", file=sys.stderr)
+        return {
+            "total": "API ERROR",
+            "daily_avg": "CHECK ACTIONS",
+            "editor": "WAKATIME ERROR",
+            "langs": [("CHECK API KEY", 100)],
+        }
 
 
 def fetch_spotify_recent(client_id: str, client_secret: str, refresh_token: str, demo: bool) -> dict:
@@ -1207,8 +1219,10 @@ def demo_contrib_grid(handle: str) -> list[list[int]]:
 
 def fetch_contribution_snake(username: str, token: str, demo: bool) -> dict:
     handle = (username or "developer").lstrip("@")
-    if demo or not token:
+    if demo:
         return {"username": handle, "total": 1284, "grid": demo_contrib_grid(handle)}
+    if not token:
+        raise RuntimeError("GITHUB_TOKEN is missing; refusing to publish demo contribution data")
     level_map = {
         "NONE": 0,
         "FIRST_QUARTILE": 1,
@@ -1263,8 +1277,7 @@ def fetch_contribution_snake(username: str, token: str, demo: bool) -> dict:
             "grid": grid[:53],
         }
     except Exception as exc:
-        print(f"[warn] contribution-snake fetch failed ({exc}), using fallback", file=sys.stderr)
-        return {"username": handle, "total": 1284, "grid": demo_contrib_grid(handle)}
+        raise RuntimeError(f"GitHub contribution fetch failed: {exc}") from exc
 
 
 def render_contribution_snake_svg(data: dict, theme_id: str, mode: str, span: int, accent: str, animated: bool) -> str:
