@@ -1222,10 +1222,19 @@ def fetch_contribution_snake(username: str, token: str, demo: bool) -> dict:
             }
             for index, level in enumerate(flat)
         ]
-        return {"username": handle, "total": 1284, "grid": grid, "days": days}
+        return {
+            "username": handle,
+            "total": 1284,
+            "lifetimeTotal": 1284,
+            "grid": grid,
+            "days": days,
+        }
 
     if not token:
-        raise RuntimeError("GITHUB_TOKEN is missing; refusing to publish demo contribution data")
+        raise RuntimeError(
+            "CONTRIBUTIONS_TOKEN is missing. Add a GitHub classic PAT with only "
+            "the read:user scope as the repository Actions secret CONTRIBUTIONS_TOKEN."
+        )
 
     level_map = {
         "NONE": 0,
@@ -1234,12 +1243,15 @@ def fetch_contribution_snake(username: str, token: str, demo: bool) -> dict:
         "THIRD_QUARTILE": 3,
         "FOURTH_QUARTILE": 4,
     }
+    now = datetime.now(timezone.utc)
     query = """
-    query($login: String!) {
+    query($login: String!, $from: DateTime!, $to: DateTime!) {
       user(login: $login) {
-        contributionsCollection {
+        contributionsCollection(from: $from, to: $to) {
+          totalContributions
+          restrictedContributionsCount
+          hasAnyRestrictedContributions
           contributionCalendar {
-            totalContributions
             weeks {
               contributionDays {
                 date
@@ -1252,9 +1264,14 @@ def fetch_contribution_snake(username: str, token: str, demo: bool) -> dict:
       }
     }
     """
+    variables = {
+        "login": handle,
+        "from": "2008-01-01T00:00:00Z",
+        "to": now.isoformat().replace("+00:00", "Z"),
+    }
 
     try:
-        payload = json.dumps({"query": query, "variables": {"login": handle}}).encode("utf-8")
+        payload = json.dumps({"query": query, "variables": variables}).encode("utf-8")
         req = urllib.request.Request(
             "https://api.github.com/graphql",
             data=payload,
@@ -1265,7 +1282,7 @@ def fetch_contribution_snake(username: str, token: str, demo: bool) -> dict:
             },
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=14) as resp:
+        with urllib.request.urlopen(req, timeout=25) as resp:
             body = json.loads(resp.read().decode("utf-8"))
 
         if body.get("errors"):
@@ -1275,10 +1292,8 @@ def fetch_contribution_snake(username: str, token: str, demo: bool) -> dict:
         if not isinstance(user, dict):
             raise RuntimeError(f"GitHub user @{handle} was not returned by the contribution API")
 
-        calendar = (
-            (user.get("contributionsCollection") or {})
-            .get("contributionCalendar")
-        )
+        collection = user.get("contributionsCollection") or {}
+        calendar = collection.get("contributionCalendar")
         if not isinstance(calendar, dict):
             raise RuntimeError("GitHub did not return a contribution calendar")
 
@@ -1286,21 +1301,28 @@ def fetch_contribution_snake(username: str, token: str, demo: bool) -> dict:
         if not weeks:
             raise RuntimeError("GitHub returned an empty contribution calendar")
 
+        # The snake displays the latest 53 weeks, but streaks are calculated
+        # from every dated contribution returned since GitHub launched.
+        visible_weeks = weeks[-53:]
         grid: list[list[int]] = []
         days: list[dict[str, object]] = []
-        for week in weeks[-53:]:
-            week_days = week.get("contributionDays") or []
-            column: list[int] = []
-            for day in week_days[:7]:
-                column.append(level_map.get(str(day.get("contributionLevel", "NONE")), 0))
+        visible_total = 0
+
+        for week in visible_weeks:
+            column = [0] * 7
+            for day in week.get("contributionDays") or []:
                 date_value = day.get("date")
-                if date_value:
-                    days.append({
-                        "date": str(date_value),
-                        "contributionCount": int(day.get("contributionCount") or 0),
-                    })
-            while len(column) < 7:
-                column.append(0)
+                if not date_value:
+                    continue
+                day_date = datetime.fromisoformat(str(date_value)).date()
+                weekday = (day_date.weekday() + 1) % 7  # GitHub grid: Sunday first.
+                count = max(0, int(day.get("contributionCount") or 0))
+                column[weekday] = level_map.get(str(day.get("contributionLevel", "NONE")), 0)
+                days.append({
+                    "date": day_date.isoformat(),
+                    "contributionCount": count,
+                })
+                visible_total += count
             grid.append(column)
 
         while len(grid) < 53:
@@ -1310,20 +1332,24 @@ def fetch_contribution_snake(username: str, token: str, demo: bool) -> dict:
         if not days:
             raise RuntimeError("GitHub returned no dated contribution days")
 
-        total = int(calendar.get("totalContributions") or 0)
+        lifetime_total = int(collection.get("totalContributions") or 0)
+        restricted_total = int(collection.get("restrictedContributionsCount") or 0)
         print(
-            f"[github] fetched @{handle}'s contribution calendar: "
-            f"{total} contributions across {len(days)} days"
+            f"[github] fetched @{handle}: {visible_total} contributions in the displayed "
+            f"53-week grid; {lifetime_total} lifetime contributions; "
+            f"{restricted_total} restricted contributions visible to this token"
         )
         return {
             "username": handle,
-            "total": total,
-            "grid": grid[:53],
+            "total": visible_total,
+            "lifetimeTotal": lifetime_total,
+            "restrictedTotal": restricted_total,
+            "hasRestrictedContributions": bool(collection.get("hasAnyRestrictedContributions")),
+            "grid": grid[-53:],
             "days": days,
         }
     except Exception as exc:
         raise RuntimeError(f"GitHub contribution fetch failed: {exc}") from exc
-
 
 def render_contribution_snake_svg(data: dict, theme_id: str, mode: str, span: int, accent: str, animated: bool) -> str:
     t = resolve_tokens(theme_id, mode, accent)
@@ -1332,10 +1358,12 @@ def render_contribution_snake_svg(data: dict, theme_id: str, mode: str, span: in
     uid = f"lsnk-{theme_id}-{mode}"
     handle = str(data.get("username") or "developer")
     total = int(data.get("total") or 0)
-    grid = data.get("grid") or demo_contrib_grid(handle)
+    grid = data.get("grid")
+    if not isinstance(grid, list) or len(grid) != 53 or any(not isinstance(col, list) or len(col) != 7 for col in grid):
+        raise RuntimeError("Contribution snake requires a complete 53-week GitHub contribution grid; refusing to draw a template")
     snake_col, dots = resolve_snake_palette(theme_id, mode, t, accent)
     defs, chrome, top, pad = render_theme_frame(
-        uid, theme_id, mode, t, w, h, "PUBLIC CONTRIBUTION SNAKE", f"@{fit_text(handle, 110, 9.5, True)} · {total:,} PUBLIC"
+        uid, theme_id, mode, t, w, h, "CONTRIBUTION SNAKE", f"@{fit_text(handle, 110, 9.5, True)} · {total:,} LAST 12M"
     )
 
     cols, rows = 53, 7
@@ -1345,28 +1373,16 @@ def render_contribution_snake_svg(data: dict, theme_id: str, mode: str, span: in
     grid_x = round((w - grid_w) / 2) + 8
     grid_y = top + 4
 
-    eaten_dots = [(14, 1, 6), (34, 1, 17), (36, 3, 33), (16, 3, 43), (22, 5, 61), (42, 5, 71), (26, 6, 87)]
-    eaten_map = {(c, r): idx for idx, (c, r, _p) in enumerate(eaten_dots)}
-
     cells: list[str] = []
     for c in range(cols):
         for r in range(rows):
             cx = grid_x + c * step_x
             cy = grid_y + r * step_y
-            lvl = max(0, min(4, int(grid[c][r]))) if c < len(grid) and r < len(grid[c]) else 0
-            eidx = eaten_map.get((c, r))
-            if eidx is not None:
-                lvl = 4
+            lvl = max(0, min(4, int(grid[c][r])))
             fill = dots[lvl]
-            if eidx is not None and animated:
-                cells.append(
-                    f'<rect x="{cx}" y="{cy}" width="{cell_w}" height="{cell_h}" fill="{dots[0]}" shape-rendering="crispEdges"/>'
-                    f'<rect class="eat-{uid}-{eidx}" x="{cx}" y="{cy}" width="{cell_w}" height="{cell_h}" fill="{fill}" shape-rendering="crispEdges"/>'
-                )
-            else:
-                cells.append(
-                    f'<rect x="{cx}" y="{cy}" width="{cell_w}" height="{cell_h}" fill="{fill}" shape-rendering="crispEdges"/>'
-                )
+            cells.append(
+                f'<rect x="{cx}" y="{cy}" width="{cell_w}" height="{cell_h}" fill="{fill}" shape-rendering="crispEdges"/>'
+            )
 
     waypoints = [
         (0, 2, 1), (24.74, 49, 1), (25.79, 49, 3), (48.42, 6, 3),
@@ -1408,15 +1424,10 @@ def render_contribution_snake_svg(data: dict, theme_id: str, mode: str, span: in
                 f'<g transform="translate({sx}, {sy})"><rect x="{ox}" y="{oy}" width="{sw}" height="{sh}" fill="{snake_col}" fill-opacity="{op}" shape-rendering="crispEdges"/>{eye}</g>'
             )
 
-    eaten_css = " ".join(
-        f"@keyframes eat_{uid}_{idx} {{ 0%, {max(0, p - 1):.1f}% {{ opacity: 1; }} {min(98, p + 1.5):.1f}%, {min(99, p + 14):.1f}% {{ opacity: 0.08; }} 100% {{ opacity: 1; }} }} .eat-{uid}-{idx} {{ animation: eat_{uid}_{idx} {dur:.0f}s linear infinite; }}"
-        for idx, (_c, _r, p) in enumerate(eaten_dots)
-    )
     style_block = (
         f"""<style>
     @keyframes snk_{uid} {{ {kf_body} }}
     {" ".join(snake_css)}
-    {eaten_css}
     @media (prefers-reduced-motion: reduce) {{ [class^="snk-{uid}"], [class^="eat-{uid}"] {{ animation: none !important; }} }}
   </style>"""
         if animated
@@ -1442,7 +1453,7 @@ def render_contribution_snake_svg(data: dict, theme_id: str, mode: str, span: in
   <g>{"".join(cells)}</g>
   {"".join(snake_nodes)}
   <rect x="{pad}" y="{leg_y - 7}" width="7" height="7" fill="{snake_col}" shape-rendering="crispEdges"/>
-  <text x="{pad + 12}" y="{leg_y}" font-family='{FONT_MONO}' font-size="8.6" font-weight="700" fill="{t['muted']}">GITSKINS GRAPHQL · SNAKE {snake_col} · ZERO-503</text>
+  <text x="{pad + 12}" y="{leg_y}" font-family='{FONT_MONO}' font-size="8.6" font-weight="700" fill="{t['muted']}">LIVE GITHUB CONTRIBUTIONS · SNAKE {snake_col}</text>
   <text x="{leg_x - 6}" y="{leg_y}" text-anchor="end" font-family='{FONT_MONO}' font-size="8.4" fill="{t['muted']}">LESS</text>
   {leg_dots}
   <text x="{leg_x + 62}" y="{leg_y}" font-family='{FONT_MONO}' font-size="8.4" fill="{t['muted']}">MORE</text>
@@ -1552,7 +1563,7 @@ def compute_streak_stats(calendar_data: dict) -> dict:
         "username": calendar_data.get("username", ""),
         "current": current,
         "longest": max(longest, current),
-        "total": int(calendar_data.get("total") or 0),
+        "total": int(calendar_data.get("lifetimeTotal") or calendar_data.get("total") or 0),
         "last14": last14,
     }
 
@@ -1567,9 +1578,9 @@ def render_commit_streak_svg(data: dict, theme_id: str, mode: str, span: int, ac
     cur = int(data.get("current") or 0)
     best = int(data.get("longest") or cur)
     total = int(data.get("total") or cur)
-    last14 = data.get("last14") or [1] * 14
+    last14 = data.get("last14") or [0] * 14
     defs, chrome, top, pad = render_theme_frame(
-        uid, theme_id, mode, t, w, h, "PUBLIC STREAK", f"@{fit_text(handle, 100, 9, True)}" if wide else "PUBLIC"
+        uid, theme_id, mode, t, w, h, "CONTRIBUTION STREAK", f"@{fit_text(handle, 100, 9, True)}" if wide else "PUBLIC"
     )
     fx = pad + (26 if wide else 18)
     fy = top + 14
@@ -1592,7 +1603,7 @@ def render_commit_streak_svg(data: dict, theme_id: str, mode: str, span: int, ac
     if wide:
         metrics = f"""
   <text x="{pad + 72}" y="{top + 34}" font-family='{head_font(theme_id)}' font-size="30" font-weight="800" fill="{t['ink']}">{cur}<tspan font-family='{FONT_MONO}' font-size="11" font-weight="700" fill="{t['accent']}"> DAYS</tspan></text>
-  <text x="{pad + 72}" y="{top + 52}" font-family='{FONT_MONO}' font-size="9.5" fill="{t['muted']}">{'PUBLIC STREAK · ACTIVE' if cur else 'NO PUBLIC STREAK'}</text>
+  <text x="{pad + 72}" y="{top + 52}" font-family='{FONT_MONO}' font-size="9.5" fill="{t['muted']}">{'CURRENT STREAK' if cur else 'NO CURRENT STREAK'}</text>
   <line x1="{w - pad - 118}" y1="{top + 8}" x2="{w - pad - 118}" y2="{top + 62}" stroke="{t['borderSoft']}" stroke-width="0.9"/>
   <text x="{w - pad - 104}" y="{top + 21}" font-family='{FONT_MONO}' font-size="8.5" fill="{t['muted']}">LONGEST</text>
   <text x="{w - pad - 104}" y="{top + 37}" font-family='{head_font(theme_id)}' font-size="15" font-weight="800" fill="{t['ink']}">{best}d</text>
@@ -1609,8 +1620,8 @@ def render_commit_streak_svg(data: dict, theme_id: str, mode: str, span: int, ac
         if animated
         else ""
     )
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="Public Contribution Streak: {cur} days">
-  <title>Public Contribution Streak — {cur} days</title>{f'<defs>{defs}</defs>' if defs else ''}
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="GitHub Contribution Streak: {cur} days">
+  <title>GitHub Contribution Streak — {cur} days</title>{f'<defs>{defs}</defs>' if defs else ''}
   {style_block}
   {chrome}
   {flame_svg}
@@ -1738,6 +1749,7 @@ def parse_widget_specs(raw: str) -> list[tuple[str, int]]:
 
 def generate_one(wid: str, span: int, theme_id: str, mode: str, args: argparse.Namespace, cache: dict) -> str:
     token = os.environ.get("GITHUB_TOKEN", "")
+    contribution_token = os.environ.get("CONTRIBUTIONS_TOKEN", "").strip()
     animated = not args.static
     if wid == "github-stats":
         if "stats" not in cache:
@@ -1770,7 +1782,7 @@ def generate_one(wid: str, span: int, theme_id: str, mode: str, args: argparse.N
         return render_spotify_recent_svg(cache["spotify"], theme_id, mode, span, args.accent, animated)
     if wid == "contribution-snake":
         if "snake" not in cache:
-            cache["snake"] = fetch_contribution_snake(args.username, token, args.demo)
+            cache["snake"] = fetch_contribution_snake(args.username, contribution_token, args.demo)
         return render_contribution_snake_svg(cache["snake"], theme_id, mode, span, args.accent, animated)
     if wid == "contrib-skyline":
         if "snake" not in cache:
