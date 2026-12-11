@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="846" height="306" viewBox="0 0 846 306" role="img" aria-label="Furina-he — Retro CRT Terminal Profile">
+  <title>Furina-he@github — CRT Terminal</title>
+  <defs>
+    <pattern id="scan-pr-crt-terminal-light" width="4" height="4" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="0" x2="4" y2="0" stroke="#000000" stroke-opacity="0.02" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <style>
+    @keyframes cur_pr-crt-terminal-light { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.15; } }
+    .cur-pr-crt-terminal-light { animation: cur_pr-crt-terminal-light 1.4s steps(1, end) infinite; }
+    @media (prefers-reduced-motion: reduce) { .cur-pr-crt-terminal-light { animation: none !important; } }
+  </style>
+  <rect x="0.5" y="0.5" width="845" height="305" fill="#F7F5EE" stroke="#C5BFAF" stroke-width="1"/>
+  <rect x="1" y="1" width="844" height="28" fill="#EAE5D8"/>
+  <line x1="1" y1="29.5" x2="845" y2="29.5" stroke="#C5BFAF" stroke-width="1"/>
+  <circle cx="16" cy="15" r="4" fill="#F87171"/>
+  <circle cx="30" cy="15" r="4" fill="#B45309"/>
+  <circle cx="44" cy="15" r="4" fill="#0E7C5B"/>
+  <text x="423" y="19" text-anchor="middle" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="10.5" fill="#44515C">Furina-he@github: ~/profile — zsh</text>
+  <text x="830" y="19" text-anchor="end" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="10" fill="#6E7B85">tmux 3.4</text>
+
+  <!-- Left Pane -->
+  <rect x="14" y="42" width="272" height="226" fill="#FCFBF7" stroke="#C5BFAF" stroke-width="1"/>
+  <text x="26" y="61" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="9.5" fill="#6E7B85">[pane 0: identity]</text>
+  <rect x="34" y="76" width="232" height="122" fill="#F7F5EE" stroke="#0E7C5B" stroke-width="1.2"/>
+  <text x="150" y="152" text-anchor="middle" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="54" font-weight="700" letter-spacing="4" fill="#0E7C5B">FH</text>
+  <text x="28" y="228" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="10.5" fill="#0E7C5B">$ whoami</text>
+  <text x="28" y="248" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="11" font-weight="700" fill="#182026">Furina-he (NeverGiveUp)</text>
+  <rect class="cur-pr-crt-terminal-light" x="188" y="237" width="7" height="13" fill="#0E7C5B"/>
+
+  <!-- Right Pane -->
+  <rect x="304" y="42" width="528" height="226" fill="#FCFBF7" stroke="#C5BFAF" stroke-width="1"/>
+  <text x="322" y="61" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="9.5" fill="#6E7B85">[pane 1: neofetch --github]</text>
+  <text x="322" y="76" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="11.5" font-weight="700" fill="#0274A6">Furina-he@github.com</text>
+  <text x="322" y="96" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="11.5" font-weight="700" fill="#0E7C5B">user   </text>
+  <text x="386" y="96" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="11.5" fill="#6E7B85">:</text>
+  <text x="400" y="96" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="11.5" fill="#182026">NeverGiveUp (@Furina-he)</text>
+  <text x="322" y="119" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="11.5" font-weight="700" fill="#0E7C5B">bio    </text>
+  <text x="386" y="119" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="11.5" fill="#6E7B85">:</text>
+  <text x="400" y="119" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="11.5" fill="#182026">Indie Developer · AI Agent Guardrails, Desktop Companions…</text>
+  <text x="322" y="142" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="11.5" font-weight="700" fill="#0E7C5B">stack  </text>
+  <text x="386" y="142" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="11.5" fill="#6E7B85">:</text>
+  <text x="400" y="142" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="11.5" fill="#182026">Rust · TypeScript · Python</text>
+  <text x="322" y="165" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="11.5" font-weight="700" fill="#0E7C5B">repos  </text>
+  <text x="386" y="165" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="11.5" fill="#6E7B85">:</text>
+  <text x="400" y="165" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="11.5" fill="#182026">13 public · ★ 128 stars</text>
+  <text x="322" y="188" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="11.5" font-weight="700" fill="#0E7C5B">social </text>
+  <text x="386" y="188" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="11.5" fill="#6E7B85">:</text>
+  <text x="400" y="188" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="11.5" fill="#182026">42 followers · Local-First</text>
+  <text x="322" y="211" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="11.5" font-weight="700" fill="#0E7C5B">web    </text>
+  <text x="386" y="211" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="11.5" fill="#6E7B85">:</text>
+  <text x="400" y="211" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="11.5" fill="#182026">cloudlink.blessc.com</text>
+  <rect x="322" y="236" width="18" height="12" fill="#182026" shape-rendering="crispEdges"/><rect x="346" y="236" width="18" height="12" fill="#DC2626" shape-rendering="crispEdges"/><rect x="370" y="236" width="18" height="12" fill="#0E7C5B" shape-rendering="crispEdges"/><rect x="394" y="236" width="18" height="12" fill="#B45309" shape-rendering="crispEdges"/><rect x="418" y="236" width="18" height="12" fill="#1D5FD6" shape-rendering="crispEdges"/><rect x="442" y="236" width="18" height="12" fill="#A21CAF" shape-rendering="crispEdges"/><rect x="466" y="236" width="18" height="12" fill="#0274A6" shape-rendering="crispEdges"/><rect x="490" y="236" width="18" height="12" fill="#6E7B85" shape-rendering="crispEdges"/>
+  <text x="816" y="246" text-anchor="end" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="9.5" fill="#6E7B85">shell: zsh · live api</text>
+
+  <!-- Bottom tmux status bar -->
+  <rect x="1" y="281" width="844" height="24" fill="#EAE5D8"/>
+  <line x1="1" y1="280.5" x2="845" y2="280.5" stroke="#C5BFAF" stroke-width="1"/>
+  <rect x="10" y="285" width="60" height="16" fill="#0E7C5B"/>
+  <text x="40" y="296.5" text-anchor="middle" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="9.5" font-weight="700" fill="#FFFFFF">NORMAL</text>
+  <text x="82" y="296.5" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="10" fill="#182026">0:profile*  1:repos  2:widgets</text>
+  <text x="832" y="296.5" text-anchor="end" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="9.5" fill="#6E7B85">UTF-8 | LIVE | 100%</text>
+  <rect x="1" y="30" width="844" height="250" fill="url(#scan-pr-crt-terminal-light)" pointer-events="none"/>
+
+  <!-- GitSkins Embedded Hero Sticker (top-right) -->
+  <g id="gitskins-hero-sticker-top-right" transform="translate(714, 34) scale(0.88)">
+<style>
+    @keyframes stkrot_stk-crt-terminal-light-c1-zip-ov-l-hero-sticker-24pkw { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .stkrot-stk-crt-terminal-light-c1-zip-ov-l-hero-sticker-24pkw { animation: stkrot_stk-crt-terminal-light-c1-zip-ov-l-hero-sticker-24pkw 18s linear infinite; }
+    @media (prefers-reduced-motion: reduce) {
+      .stka-stk-crt-terminal-light-c1-zip-ov-l-hero-sticker-24pkw, .stkb-stk-crt-terminal-light-c1-zip-ov-l-hero-sticker-24pkw, .stkbob-stk-crt-terminal-light-c1-zip-ov-l-hero-sticker-24pkw, .stkrot-stk-crt-terminal-light-c1-zip-ov-l-hero-sticker-24pkw, .stm1-stk-crt-terminal-light-c1-zip-ov-l-hero-sticker-24pkw, .stm2-stk-crt-terminal-light-c1-zip-ov-l-hero-sticker-24pkw, .stm3-stk-crt-terminal-light-c1-zip-ov-l-hero-sticker-24pkw, .stksw-stk-crt-terminal-light-c1-zip-ov-l-hero-sticker-24pkw, .stkblp-stk-crt-terminal-light-c1-zip-ov-l-hero-sticker-24pkw { animation: none !important; }
+    }
+  </style>
+  
+  <rect x="1" y="1" width="130" height="90" fill="#FCFBF7" stroke="#C5BFAF" stroke-width="1.2"/>
+  <rect x="2" y="2" width="128" height="12" fill="#EAE5D8"/>
+  <circle cx="9" cy="8" r="2" fill="#B45309"/>
+  <circle cx="16" cy="8" r="2" fill="#0E7C5B"/>
+  <text x="125" y="10.5" text-anchor="end" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="7.2" fill="#6E7B85">CHARM</text>
+
+  <g class="stkrot-stk-crt-terminal-light-c1-zip-ov-l-hero-sticker-24pkw" style="transform-origin:66px 44px">
+    <circle cx="66" cy="44" r="25" fill="none" stroke="#C5BFAF" stroke-dasharray="3 2" stroke-width="1"/>
+    <line x1="85.0" y1="44.0" x2="91.0" y2="44.0" stroke="#0E7C5B" stroke-width="1.6"/><line x1="86.3" y1="52.4" x2="89.1" y2="53.6" stroke="#C5BFAF" stroke-width="0.9"/><line x1="81.6" y1="59.6" x2="83.7" y2="61.7" stroke="#C5BFAF" stroke-width="0.9"/><line x1="74.4" y1="64.3" x2="75.6" y2="67.1" stroke="#C5BFAF" stroke-width="0.9"/><line x1="66.0" y1="63.0" x2="66.0" y2="69.0" stroke="#0E7C5B" stroke-width="1.6"/><line x1="57.6" y1="64.3" x2="56.4" y2="67.1" stroke="#C5BFAF" stroke-width="0.9"/><line x1="50.4" y1="59.6" x2="48.3" y2="61.7" stroke="#C5BFAF" stroke-width="0.9"/><line x1="45.7" y1="52.4" x2="42.9" y2="53.6" stroke="#C5BFAF" stroke-width="0.9"/><line x1="47.0" y1="44.0" x2="41.0" y2="44.0" stroke="#0E7C5B" stroke-width="1.6"/><line x1="45.7" y1="35.6" x2="42.9" y2="34.4" stroke="#C5BFAF" stroke-width="0.9"/><line x1="50.4" y1="28.4" x2="48.3" y2="26.3" stroke="#C5BFAF" stroke-width="0.9"/><line x1="57.6" y1="23.7" x2="56.4" y2="20.9" stroke="#C5BFAF" stroke-width="0.9"/><line x1="66.0" y1="25.0" x2="66.0" y2="19.0" stroke="#0E7C5B" stroke-width="1.6"/><line x1="74.4" y1="23.7" x2="75.6" y2="20.9" stroke="#C5BFAF" stroke-width="0.9"/><line x1="81.6" y1="28.4" x2="83.7" y2="26.3" stroke="#C5BFAF" stroke-width="0.9"/><line x1="86.3" y1="35.6" x2="89.1" y2="34.4" stroke="#C5BFAF" stroke-width="0.9"/>
+    <circle cx="66" cy="25" r="2.2" fill="#0E7C5B"/>
+  </g>
+  <rect x="20" y="35.5" width="92" height="17" fill="#0E7C5B" stroke="#FCFBF7" stroke-width="1.2"/>
+  <text x="66" y="47.2" text-anchor="middle" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="8.6" font-weight="700" letter-spacing="0.6" fill="#FFFFFF">&lt;$_3&gt;</text>
+  <text x="66" y="82.5" text-anchor="middle" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="8" font-weight="700" letter-spacing="0.5" fill="#6E7B85">Running</text>
+  </g>
+</svg>

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="418" height="160" viewBox="0 0 418 160" role="img" aria-label="Commit Streak: 42 days">
+  <title>Commit Streak — 42 days</title>
+  <defs>
+    <pattern id="scan-lstrk-crt-terminal-dark-c2-zip-under-hero-r1-1-d" width="4" height="4" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="0" x2="4" y2="0" stroke="#FFFFFF" stroke-opacity="0.045" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <style>
+    @keyframes flm_lstrk-crt-terminal-dark-c2-zip-under-hero-r1-1-d { 0%, 100% { transform: translate(42px, 49px) scaleY(1); } 50% { transform: translate(42px, 48px) scaleY(1.04); } }
+    .flm-lstrk-crt-terminal-dark-c2-zip-under-hero-r1-1-d { animation: flm_lstrk-crt-terminal-dark-c2-zip-under-hero-r1-1-d 1.9s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { .flm-lstrk-crt-terminal-dark-c2-zip-under-hero-r1-1-d { animation: none !important; } }
+  </style>
+  
+  <rect x="0.5" y="0.5" width="417" height="159" fill="#0A0F12" stroke="#22313D" stroke-width="1"/>
+  <rect x="1" y="1" width="416" height="24" fill="#11181E"/>
+  <line x1="1" y1="25.5" x2="417" y2="25.5" stroke="#22313D" stroke-width="1"/>
+  <circle cx="14" cy="13" r="3.2" fill="#FBBF24"/>
+  <circle cx="25" cy="13" r="3.2" fill="#38BDF8"/>
+  <circle cx="36" cy="13" r="3.2" fill="#34D399"/>
+  <text x="49" y="16.5" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="10" font-weight="700" fill="#E6F1F5">[streak]</text>
+  <text x="404" y="16.5" text-anchor="end" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="9.5" fill="#647B8A">@Furina-he</text>
+  <rect x="1" y="26" width="416" height="133" fill="url(#scan-lstrk-crt-terminal-dark-c2-zip-under-hero-r1-1-d)"/>
+  
+  <g class="flm-lstrk-crt-terminal-dark-c2-zip-under-hero-r1-1-d" transform="translate(42, 49)">
+    <path fill="#38BDF8" shape-rendering="crispEdges" d="M12 0h4v4h-4zM8 4h12v4H8zM4 8h20v12H4zM0 16h28v12H0zM4 28h20v4H4z"/>
+    <path fill="#34D399" shape-rendering="crispEdges" d="M12 8h4v4h-4zM8 12h12v12H8zM4 20h20v8H4z"/>
+    <path fill="#FBBF24" shape-rendering="crispEdges" d="M12 16h4v12h-4zM8 22h12v6H8z"/>
+  </g>
+  
+  <text x="88" y="69" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="30" font-weight="800" fill="#E6F1F5">42<tspan font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="11" font-weight="700" fill="#34D399"> DAYS</tspan></text>
+  <text x="88" y="87" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="9.5" fill="#647B8A">CURRENT STREAK · ACTIVE</text>
+  <line x1="284" y1="43" x2="284" y2="97" stroke="#19242D" stroke-width="0.9"/>
+  <text x="298" y="56" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="8.5" fill="#647B8A">LONGEST</text>
+  <text x="298" y="72" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="15" font-weight="800" fill="#E6F1F5">96d</text>
+  <text x="298" y="87" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="8.5" fill="#647B8A">YEAR <tspan fill="#A8BDC9" font-weight="700">1,284</tspan></text>
+  <text x="16" y="127" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="8.2" fill="#647B8A">LAST 14 DAYS</text>
+  <rect x="16" y="132" width="24" height="7" fill="#60A5FA" shape-rendering="crispEdges"/><rect x="43" y="132" width="24" height="7" fill="#60A5FA" shape-rendering="crispEdges"/><rect x="70" y="132" width="24" height="7" fill="#60A5FA" shape-rendering="crispEdges"/><rect x="97" y="132" width="24" height="7" fill="#19242D" shape-rendering="crispEdges"/><rect x="124" y="132" width="24" height="7" fill="#60A5FA" shape-rendering="crispEdges"/><rect x="151" y="132" width="24" height="7" fill="#60A5FA" shape-rendering="crispEdges"/><rect x="178" y="132" width="24" height="7" fill="#60A5FA" shape-rendering="crispEdges"/><rect x="205" y="132" width="24" height="7" fill="#38BDF8" shape-rendering="crispEdges"/><rect x="232" y="132" width="24" height="7" fill="#38BDF8" shape-rendering="crispEdges"/><rect x="259" y="132" width="24" height="7" fill="#38BDF8" shape-rendering="crispEdges"/><rect x="286" y="132" width="24" height="7" fill="#38BDF8" shape-rendering="crispEdges"/><rect x="313" y="132" width="24" height="7" fill="#34D399" shape-rendering="crispEdges"/><rect x="340" y="132" width="24" height="7" fill="#34D399" shape-rendering="crispEdges"/><rect x="367" y="132" width="24" height="7" fill="#34D399" shape-rendering="crispEdges"/>
+</svg>
