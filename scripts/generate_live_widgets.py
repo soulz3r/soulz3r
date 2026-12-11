@@ -1363,7 +1363,7 @@ def render_contribution_snake_svg(data: dict, theme_id: str, mode: str, span: in
         raise RuntimeError("Contribution snake requires a complete 53-week GitHub contribution grid; refusing to draw a template")
     snake_col, dots = resolve_snake_palette(theme_id, mode, t, accent)
     defs, chrome, top, pad = render_theme_frame(
-        uid, theme_id, mode, t, w, h, "CONTRIBUTION SNAKE", f"@{fit_text(handle, 110, 9.5, True)} · {total:,} LAST 12M"
+        uid, theme_id, mode, t, w, h, "CONTRIBUTION SNAKE", f"@{fit_text(handle, 110, 9.5, True)} · {total:,} LAST 53 WEEKS"
     )
 
     cols, rows = 53, 7
@@ -1580,7 +1580,7 @@ def render_commit_streak_svg(data: dict, theme_id: str, mode: str, span: int, ac
     total = int(data.get("total") or cur)
     last14 = data.get("last14") or [0] * 14
     defs, chrome, top, pad = render_theme_frame(
-        uid, theme_id, mode, t, w, h, "CONTRIBUTION STREAK", f"@{fit_text(handle, 100, 9, True)}" if wide else "PUBLIC"
+        uid, theme_id, mode, t, w, h, "CONTRIBUTION STREAK", f"@{fit_text(handle, 100, 9, True)}" if wide else "GITHUB"
     )
     fx = pad + (26 if wide else 18)
     fy = top + 14
@@ -1607,7 +1607,7 @@ def render_commit_streak_svg(data: dict, theme_id: str, mode: str, span: int, ac
   <line x1="{w - pad - 118}" y1="{top + 8}" x2="{w - pad - 118}" y2="{top + 62}" stroke="{t['borderSoft']}" stroke-width="0.9"/>
   <text x="{w - pad - 104}" y="{top + 21}" font-family='{FONT_MONO}' font-size="8.5" fill="{t['muted']}">LONGEST</text>
   <text x="{w - pad - 104}" y="{top + 37}" font-family='{head_font(theme_id)}' font-size="15" font-weight="800" fill="{t['ink']}">{best}d</text>
-  <text x="{w - pad - 104}" y="{top + 52}" font-family='{FONT_MONO}' font-size="8.5" fill="{t['muted']}">PUBLIC <tspan fill="{t['sub']}" font-weight="700">{total:,}</tspan></text>"""
+  <text x="{w - pad - 104}" y="{top + 52}" font-family='{FONT_MONO}' font-size="8.5" fill="{t['muted']}">TOTAL <tspan fill="{t['sub']}" font-weight="700">{total:,}</tspan></text>"""
     else:
         metrics = f"""
   <text x="{pad + 56}" y="{top + 36}" font-family='{head_font(theme_id)}' font-size="28" font-weight="800" fill="{t['ink']}">{cur}<tspan font-family='{FONT_MONO}' font-size="10" fill="{t['accent']}">d</tspan></text>
