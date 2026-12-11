@@ -1,18 +1,21 @@
-name: Update GitSkins Live Widgets
+name: Refresh GitHub profile widgets
 
 on:
   schedule:
     - cron: "0 */6 * * *"
   workflow_dispatch:
+  push:
+    branches:
+      - main
 
 permissions:
   contents: write
 
 jobs:
-  update-live-widgets:
+  refresh:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout profile repository
+      - name: Check out main
         uses: actions/checkout@v4
 
       - name: Set up Python
@@ -20,31 +23,19 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Generate theme-matched live SVGs (zero pip deps)
+      - name: Generate account-connected widgets
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           WAKATIME_API_KEY: ${{ secrets.WAKATIME_API_KEY }}
         run: |
-          if [ ! -f scripts/generate_live_widgets.py ]; then
-            mkdir -p scripts
-            curl -fsSL "https://raw.githubusercontent.com/Furina-he/gitskins/main/live-widgets/generate_live_widgets.py" -o scripts/generate_live_widgets.py
-          fi
           python scripts/generate_live_widgets.py \
-            --username "${{ github.repository_owner }}" \
+            --username "soulz3r" \
             --theme "swiss-bauhaus-pixel" \
-            --widgets "commit-streak:2,wakatime-weekly:2" \
-            --city "Shanghai" \
-            --unit "C" \
-            --tz-offset "8" \
-            --rss-url "" \
+            --widgets "commit-streak:2,wakatime-weekly:2,contribution-snake:4" \
             --out-dir "assets"
 
-      - name: Commit & push updated SVGs if changed
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/live-*.svg
-          if ! git diff --cached --quiet; then
-            git commit -m "chore(gitskins): refresh live profile widgets"
-            git push
-          fi
+      - name: Commit refreshed widgets to main
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "chore(profile): refresh live account widgets"
+          file_pattern: assets/live-commit-streak-*.svg assets/live-wakatime-weekly-*.svg assets/live-contribution-snake-*.svg
