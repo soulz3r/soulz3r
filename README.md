@@ -1,5 +1,6 @@
 <!-- Generated with GitSkins (https://gitskins.blessc.com) · Theme: swiss-bauhaus-pixel -->
-<!-- GitHub contribution widgets refresh automatically on main via .github/workflows/gitskins-widgets.yml -->
+<!-- GitHub contribution widgets refresh on main via .github/workflows/gitskins-widgets.yml. -->
+<!-- Requires Actions secret CONTRIBUTIONS_TOKEN: a GitHub classic PAT with only read:user scope. -->
 
 <p>
   <a href="https://github.com/soulz3r">
@@ -17,7 +18,7 @@
 </p>
 
 <p>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./assets/live-commit-streak-dark.svg"><img src="./assets/live-commit-streak-light.svg" alt="Public GitHub contribution streak for @soulz3r" width="49%"></picture>&nbsp;<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/widget-mini-tile-under-hero-r1-2-dark.svg"><img src="./assets/widget-mini-tile-under-hero-r1-2-light.svg" alt="GitSkins DIY Widget (mini-tile)" width="49%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./assets/live-commit-streak-dark.svg"><img src="./assets/live-commit-streak-light.svg" alt="GitHub contribution streak for @soulz3r" width="49%"></picture>&nbsp;<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/widget-mini-tile-under-hero-r1-2-dark.svg"><img src="./assets/widget-mini-tile-under-hero-r1-2-light.svg" alt="GitSkins DIY Widget (mini-tile)" width="49%"></picture>
 </p>
 
 <p>
@@ -44,7 +45,7 @@
 <p>
   <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/live-contribution-snake-dark.svg">
-  <img src="./assets/live-contribution-snake-light.svg" alt="soulz3r public GitHub contribution snake animation" width="100%">
+  <img src="./assets/live-contribution-snake-light.svg" alt="soulz3r GitHub contribution snake animation" width="100%">
 </picture>
 </p>
 <p>
