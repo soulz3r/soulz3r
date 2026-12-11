@@ -44,6 +44,34 @@ jobs:
             exit 1
           fi
 
+          python - <<'PY'
+          import os
+          import urllib.request
+
+          request = urllib.request.Request(
+              "https://api.github.com/user",
+              headers={
+                  "Accept": "application/vnd.github+json",
+                  "Authorization": f"Bearer {os.environ['CONTRIBUTIONS_TOKEN']}",
+                  "User-Agent": "soulz3r-profile-widgets",
+              },
+          )
+          with urllib.request.urlopen(request, timeout=15) as response:
+              scopes = {
+                  scope.strip()
+                  for scope in response.headers.get("X-OAuth-Scopes", "").split(",")
+                  if scope.strip()
+              }
+
+          if scopes != {"read:user"}:
+              raise SystemExit(
+                  "CONTRIBUTIONS_TOKEN must be a GitHub classic PAT with exactly "
+                  f"the read:user scope; detected scopes: {', '.join(sorted(scopes)) or 'none'}"
+              )
+
+          print("Verified: CONTRIBUTIONS_TOKEN has only the read:user scope.")
+          PY
+
       - name: Generate account-connected GitHub widgets
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
