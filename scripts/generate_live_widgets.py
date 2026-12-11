@@ -1409,41 +1409,76 @@ def render_contribution_snake_svg(data: dict, theme_id: str, mode: str, span: in
     grid_x = round((w - grid_w) / 2) + 8
     grid_y = top + 4
 
+    # The head traverses every calendar cell in a continuous serpentine path.
+    # Active contribution cells disappear only after the head reaches them.
+    route = [
+        (c, r)
+        for r in range(rows)
+        for c in (range(cols) if r % 2 == 0 else range(cols - 1, -1, -1))
+    ]
+    route_index = {position: index for index, position in enumerate(route)}
+    dur = 42.0
+    step_dur = dur / len(route)
+
     cells: list[str] = []
+    eat_css: list[str] = []
     for c in range(cols):
         for r in range(rows):
             cx = grid_x + c * step_x
             cy = grid_y + r * step_y
             lvl = max(0, min(4, int(grid[c][r])))
             fill = dots[lvl]
-            cells.append(
-                f'<rect x="{cx}" y="{cy}" width="{cell_w}" height="{cell_h}" fill="{fill}" shape-rendering="crispEdges"/>'
-            )
+            if animated and lvl > 0:
+                cell_index = route_index[(c, r)]
+                arrive = (cell_index / len(route)) * 100.0
+                vanish = min(99.8, arrive + (step_dur / dur) * 100.0 * 0.7)
+                cell_class = f"eat-{uid}-{cell_index}"
+                cells.append(
+                    f'<rect class="{cell_class}" x="{cx}" y="{cy}" width="{cell_w}" height="{cell_h}" '
+                    f'fill="{fill}" shape-rendering="crispEdges"/>'
+                )
+                eat_css.append(
+                    f"@keyframes eat_{uid}_{cell_index} {{ "
+                    f"0%, {arrive:.4f}% {{ opacity: 1; transform: scale(1); }} "
+                    f"{vanish:.4f}%, 99.999% {{ opacity: 0; transform: scale(0.15); }} "
+                    f"100% {{ opacity: 1; transform: scale(1); }} }} "
+                    f".{cell_class} {{ transform-box: fill-box; transform-origin: center; "
+                    f"animation: eat_{uid}_{cell_index} {dur:.2f}s linear infinite; }}"
+                )
+            else:
+                cells.append(
+                    f'<rect x="{cx}" y="{cy}" width="{cell_w}" height="{cell_h}" fill="{fill}" shape-rendering="crispEdges"/>'
+                )
 
     waypoints = [
-        (0, 2, 1), (24.74, 49, 1), (25.79, 49, 3), (48.42, 6, 3),
-        (49.47, 6, 5), (72.11, 49, 5), (72.63, 49, 6), (97.37, 2, 6), (100, 2, 1),
+        (
+            (index / (len(route) - 1)) * 100.0,
+            c,
+            r,
+        )
+        for index, (c, r) in enumerate(route)
     ]
-    dur = 16.0
-    step_dur = dur / 190.0
     kf_body = " ".join(
-        f"{pct}% {{ transform: translate({grid_x + c * step_x}px, {grid_y + r * step_y}px); }}"
+        f"{pct:.4f}% {{ transform: translate({grid_x + c * step_x}px, {grid_y + r * step_y}px); }}"
         for pct, c, r in waypoints
     )
     seg_defs = [
-        (10, 9, 0.0, 0.0, 1.0), (10, 9, 0.0, 0.0, 0.94), (9, 8, 0.5, 0.5, 0.86), (9, 8, 0.5, 0.5, 0.78),
-        (8, 7, 1.0, 1.0, 0.68), (8, 7, 1.0, 1.0, 0.58), (7, 6, 1.5, 1.5, 0.46), (6, 5, 2.0, 2.0, 0.34),
+        (10, 9, 0.0, 0.0, 1.0), (10, 9, 0.0, 0.0, 0.94),
+        (9, 8, 0.5, 0.5, 0.86), (9, 8, 0.5, 0.5, 0.78),
+        (8, 7, 1.0, 1.0, 0.68), (8, 7, 1.0, 1.0, 0.58),
+        (7, 6, 1.5, 1.5, 0.46), (6, 5, 2.0, 2.0, 0.34),
     ]
     snake_css: list[str] = []
     snake_nodes: list[str] = []
     seg_count = len(seg_defs)
     for i in range(seg_count - 1, -1, -1):
         sw, sh, ox, oy, op = seg_defs[i]
-        sx = grid_x + (26 - i) * step_x
-        sy = grid_y + 3 * step_y
+        sx = grid_x + route[0][0] * step_x
+        sy = grid_y + route[0][1] * step_y
         delay = -((seg_count - i) * step_dur)
         snake_css.append(
-            f".snk-{uid}-{i} {{ transform: translate({sx}px, {sy}px); animation: snk_{uid} {dur:.0f}s linear {delay:.3f}s infinite; }}"
+            f".snk-{uid}-{i} {{ transform: translate({sx}px, {sy}px); "
+            f"animation: snk_{uid} {dur:.2f}s linear {delay:.4f}s infinite; }}"
         )
         eye = (
             f'<rect x="6" y="2" width="2" height="2" fill="{t["bg"]}" shape-rendering="crispEdges"/>'
@@ -1453,18 +1488,23 @@ def render_contribution_snake_svg(data: dict, theme_id: str, mode: str, span: in
         )
         if animated:
             snake_nodes.append(
-                f'<g class="snk-{uid}-{i}"><rect x="{ox}" y="{oy}" width="{sw}" height="{sh}" fill="{snake_col}" fill-opacity="{op}" shape-rendering="crispEdges"/>{eye}</g>'
+                f'<g class="snk-{uid}-{i}"><rect x="{ox}" y="{oy}" width="{sw}" height="{sh}" '
+                f'fill="{snake_col}" fill-opacity="{op}" shape-rendering="crispEdges"/>{eye}</g>'
             )
         else:
             snake_nodes.append(
-                f'<g transform="translate({sx}, {sy})"><rect x="{ox}" y="{oy}" width="{sw}" height="{sh}" fill="{snake_col}" fill-opacity="{op}" shape-rendering="crispEdges"/>{eye}</g>'
+                f'<g transform="translate({sx}, {sy})"><rect x="{ox}" y="{oy}" width="{sw}" height="{sh}" '
+                f'fill="{snake_col}" fill-opacity="{op}" shape-rendering="crispEdges"/>{eye}</g>'
             )
 
     style_block = (
         f"""<style>
     @keyframes snk_{uid} {{ {kf_body} }}
     {" ".join(snake_css)}
-    @media (prefers-reduced-motion: reduce) {{ [class^="snk-{uid}"], [class^="eat-{uid}"] {{ animation: none !important; }} }}
+    {" ".join(eat_css)}
+    @media (prefers-reduced-motion: reduce) {{
+      [class^="snk-{uid}"], [class^="eat-{uid}"] {{ animation: none !important; }}
+    }}
   </style>"""
         if animated
         else ""
