@@ -1,6 +1,5 @@
 <!-- Generated with GitSkins (https://gitskins.blessc.com) · Theme: swiss-bauhaus-pixel -->
-<!-- Auto-updating live widgets enabled via .github/workflows/gitskins-widgets.yml -->
-<!-- Theme-synced GitHub contribution snake enabled via .github/workflows/snake.yml -->
+<!-- GitHub contribution widgets refresh automatically on main via .github/workflows/gitskins-widgets.yml -->
 
 <p>
   <a href="https://github.com/soulz3r">
@@ -18,7 +17,7 @@
 </p>
 
 <p>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./assets/live-commit-streak-dark.svg"><img src="./assets/live-commit-streak-light.svg" alt="GitSkins Live Widget (commit-streak)" width="49%"></picture>&nbsp;<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/widget-mini-tile-under-hero-r1-2-dark.svg"><img src="./assets/widget-mini-tile-under-hero-r1-2-light.svg" alt="GitSkins DIY Widget (mini-tile)" width="49%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./assets/live-commit-streak-dark.svg"><img src="./assets/live-commit-streak-light.svg" alt="GitHub contribution streak for @soulz3r" width="49%"></picture>&nbsp;<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/widget-mini-tile-under-hero-r1-2-dark.svg"><img src="./assets/widget-mini-tile-under-hero-r1-2-light.svg" alt="GitSkins DIY Widget (mini-tile)" width="49%"></picture>
 </p>
 
 <p>
@@ -44,8 +43,8 @@
 
 <p>
   <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/soulz3r/soulz3r/output/github-contribution-grid-snake-dark.svg">
-  <img src="https://raw.githubusercontent.com/soulz3r/soulz3r/output/github-contribution-grid-snake.svg" alt="soulz3r GitHub contribution snake animation" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/live-contribution-snake-dark.svg">
+  <img src="./assets/live-contribution-snake-light.svg" alt="soulz3r GitHub contribution snake animation" width="100%">
 </picture>
 </p>
 <p>
