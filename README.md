@@ -8,9 +8,24 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/soulz3r"><img src="./assets/btn-github-light.svg" alt="@soulz3r"></a>
-  <a href="https://github.com/soulz3r/cvim"><img src="./assets/btn-flagship-light.svg" alt="cvim"></a>
-  <a href="https://github.com/soulz3r?tab=repositories"><img src="./assets/btn-repos-light.svg" alt="Repositories"></a>
+  <a href="https://github.com/soulz3r">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./assets/btn-github-dark.svg">
+      <img src="./assets/btn-github-light.svg" alt="@soulz3r">
+    </picture>
+  </a>
+  <a href="https://github.com/soulz3r/cvim">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./assets/btn-flagship-dark.svg">
+      <img src="./assets/btn-flagship-light.svg" alt="cvim">
+    </picture>
+  </a>
+  <a href="https://github.com/soulz3r?tab=repositories">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./assets/btn-repos-dark.svg">
+      <img src="./assets/btn-repos-light.svg" alt="Repositories">
+    </picture>
+  </a>
 </p>
 
 ## About
@@ -57,8 +72,8 @@ I write **C**, build terminal-first tools, and care about the small details.
 
 <p>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/soulz3r/soulz3r/output/github-contribution-grid-snake-dark.svg">
-    <img src="https://raw.githubusercontent.com/soulz3r/soulz3r/output/github-contribution-grid-snake.svg" alt="GitHub contribution graph snake animation" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/github-contribution-grid-snake-dark.svg">
+    <img src="./assets/github-contribution-grid-snake.svg" alt="GitHub contribution graph snake animation" width="100%">
   </picture>
 </p>
 
