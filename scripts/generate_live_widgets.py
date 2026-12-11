@@ -1219,6 +1219,7 @@ def fetch_contribution_snake(username: str, token: str, demo: bool) -> dict:
             {
                 "date": (first_day + timedelta(days=index)).isoformat(),
                 "contributionCount": 1 if level > 0 else 0,
+                "contributionLevel": level,
             }
             for index, level in enumerate(flat)
         ]
@@ -1244,14 +1245,15 @@ def fetch_contribution_snake(username: str, token: str, demo: bool) -> dict:
         "FOURTH_QUARTILE": 4,
     }
     now = datetime.now(timezone.utc)
+    today = now.date()
     query = """
     query($login: String!, $from: DateTime!, $to: DateTime!) {
       user(login: $login) {
         contributionsCollection(from: $from, to: $to) {
-          totalContributions
           restrictedContributionsCount
           hasAnyRestrictedContributions
           contributionCalendar {
+            totalContributions
             weeks {
               contributionDays {
                 date
@@ -1264,88 +1266,122 @@ def fetch_contribution_snake(username: str, token: str, demo: bool) -> dict:
       }
     }
     """
-    variables = {
-        "login": handle,
-        "from": "2008-01-01T00:00:00Z",
-        "to": now.isoformat().replace("+00:00", "Z"),
-    }
+
+    # GitHub limits a contribution collection to a maximum one-year window.
+    # Use contiguous 365-calendar-day windows to build the full account history.
+    first_date = datetime(2008, 1, 1, tzinfo=timezone.utc).date()
+    all_days: dict[str, dict[str, object]] = {}
+    lifetime_total = 0
+    restricted_total = 0
+    has_restricted = False
+    request_count = 0
 
     try:
-        payload = json.dumps({"query": query, "variables": variables}).encode("utf-8")
-        req = urllib.request.Request(
-            "https://api.github.com/graphql",
-            data=payload,
-            headers={
-                "Authorization": f"Bearer {token}",
-                "Content-Type": "application/json",
-                "User-Agent": "GitSkins-LiveWidgets/1.0",
-            },
-            method="POST",
-        )
-        with urllib.request.urlopen(req, timeout=25) as resp:
-            body = json.loads(resp.read().decode("utf-8"))
+        window_start = first_date
+        while window_start <= today:
+            window_end = min(window_start + timedelta(days=364), today)
+            from_value = datetime.combine(
+                window_start, datetime.min.time(), tzinfo=timezone.utc
+            )
+            to_value = datetime.combine(
+                window_end, datetime.max.time(), tzinfo=timezone.utc
+            )
+            variables = {
+                "login": handle,
+                "from": from_value.isoformat().replace("+00:00", "Z"),
+                "to": to_value.isoformat().replace("+00:00", "Z"),
+            }
+            payload = json.dumps(
+                {"query": query, "variables": variables}
+            ).encode("utf-8")
+            req = urllib.request.Request(
+                "https://api.github.com/graphql",
+                data=payload,
+                headers={
+                    "Authorization": f"Bearer {token}",
+                    "Content-Type": "application/json",
+                    "User-Agent": "GitSkins-LiveWidgets/1.0",
+                },
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=25) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
 
-        if body.get("errors"):
-            raise RuntimeError(f"GitHub GraphQL returned errors: {body['errors']}")
+            if body.get("errors"):
+                raise RuntimeError(f"GitHub GraphQL returned errors: {body['errors']}")
 
-        user = (body.get("data") or {}).get("user")
-        if not isinstance(user, dict):
-            raise RuntimeError(f"GitHub user @{handle} was not returned by the contribution API")
+            user = (body.get("data") or {}).get("user")
+            if not isinstance(user, dict):
+                raise RuntimeError(f"GitHub user @{handle} was not returned by the contribution API")
 
-        collection = user.get("contributionsCollection") or {}
-        calendar = collection.get("contributionCalendar")
-        if not isinstance(calendar, dict):
-            raise RuntimeError("GitHub did not return a contribution calendar")
+            collection = user.get("contributionsCollection") or {}
+            calendar = collection.get("contributionCalendar")
+            if not isinstance(calendar, dict):
+                raise RuntimeError("GitHub did not return a contribution calendar")
 
-        weeks = calendar.get("weeks") or []
-        if not weeks:
-            raise RuntimeError("GitHub returned an empty contribution calendar")
+            lifetime_total += int(calendar.get("totalContributions") or 0)
+            restricted_total += int(collection.get("restrictedContributionsCount") or 0)
+            has_restricted = has_restricted or bool(
+                collection.get("hasAnyRestrictedContributions")
+            )
 
-        # The snake displays the latest 53 weeks, but streaks are calculated
-        # from every dated contribution returned since GitHub launched.
-        visible_weeks = weeks[-53:]
+            for week in calendar.get("weeks") or []:
+                for day in week.get("contributionDays") or []:
+                    date_value = day.get("date")
+                    if not date_value:
+                        continue
+                    day_date = datetime.fromisoformat(str(date_value)).date()
+                    if day_date < window_start or day_date > window_end:
+                        continue
+                    all_days[day_date.isoformat()] = {
+                        "date": day_date.isoformat(),
+                        "contributionCount": max(
+                            0, int(day.get("contributionCount") or 0)
+                        ),
+                        "contributionLevel": level_map.get(
+                            str(day.get("contributionLevel", "NONE")), 0
+                        ),
+                    }
+
+            request_count += 1
+            window_start = window_end + timedelta(days=1)
+
+        if not all_days:
+            raise RuntimeError("GitHub returned no dated contribution days")
+
+        days = sorted(all_days.values(), key=lambda item: str(item["date"]))
+
+        # Build an exact 53 x 7 Sunday-first calendar from the latest 53 weeks.
+        last_day = datetime.fromisoformat(str(days[-1]["date"])).date()
+        last_sunday = last_day - timedelta(days=(last_day.weekday() + 1) % 7)
+        first_sunday = last_sunday - timedelta(weeks=52)
         grid: list[list[int]] = []
-        days: list[dict[str, object]] = []
         visible_total = 0
-
-        for week in visible_weeks:
-            column = [0] * 7
-            for day in week.get("contributionDays") or []:
-                date_value = day.get("date")
-                if not date_value:
-                    continue
-                day_date = datetime.fromisoformat(str(date_value)).date()
-                weekday = (day_date.weekday() + 1) % 7  # GitHub grid: Sunday first.
-                count = max(0, int(day.get("contributionCount") or 0))
-                column[weekday] = level_map.get(str(day.get("contributionLevel", "NONE")), 0)
-                days.append({
-                    "date": day_date.isoformat(),
-                    "contributionCount": count,
-                })
+        for week_index in range(53):
+            sunday = first_sunday + timedelta(weeks=week_index)
+            column: list[int] = []
+            for weekday_index in range(7):
+                day_date = sunday + timedelta(days=weekday_index)
+                entry = all_days.get(day_date.isoformat())
+                level = int(entry.get("contributionLevel") or 0) if entry else 0
+                count = int(entry.get("contributionCount") or 0) if entry else 0
+                column.append(level)
                 visible_total += count
             grid.append(column)
 
-        while len(grid) < 53:
-            grid.insert(0, [0] * 7)
-
-        days.sort(key=lambda item: str(item["date"]))
-        if not days:
-            raise RuntimeError("GitHub returned no dated contribution days")
-
-        lifetime_total = int(collection.get("totalContributions") or 0)
-        restricted_total = int(collection.get("restrictedContributionsCount") or 0)
         print(
             f"[github] fetched @{handle}: {visible_total} contributions in the displayed "
-            f"53-week grid; {lifetime_total} lifetime contributions; "
-            f"{restricted_total} restricted contributions visible to this token"
+            f"53-week grid; {lifetime_total} lifetime contributions across "
+            f"{len(days)} dated days using {request_count} yearly-window queries; "
+            f"{restricted_total} restricted contributions"
         )
         return {
             "username": handle,
             "total": visible_total,
             "lifetimeTotal": lifetime_total,
             "restrictedTotal": restricted_total,
-            "hasRestrictedContributions": bool(collection.get("hasAnyRestrictedContributions")),
-            "grid": grid[-53:],
+            "hasRestrictedContributions": has_restricted,
+            "grid": grid,
             "days": days,
         }
     except Exception as exc:
