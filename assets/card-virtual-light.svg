@@ -1,13 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="417" height="194" viewBox="0 0 417 194" role="img" aria-label="virtual">
+<svg xmlns="http://www.w3.org/2000/svg" width="417" height="194" viewBox="0 0 417 194" role="img" aria-label="minmax.nvim: Lua, 0 stars, 0 forks, pushed 9d ago. Four minimal Neovim palettes with matching terminal ports. Phosphor, mono, amber and oxide variants.">
+  <title>[4] minmax.nvim · live repository metadata</title>
   <rect x="0.5" y="0.5" width="416" height="193" fill="#FCFBF7" stroke="#C5BFAF" stroke-width="1"/>
   <rect x="1" y="1" width="415" height="26" fill="#EAE5D8"/>
   <line x1="1" y1="27.5" x2="416" y2="27.5" stroke="#C5BFAF" stroke-width="1"/>
   <circle cx="14" cy="14" r="3" fill="#B45309"/>
-  <text x="24" y="17.5" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="10.5" font-weight="700" fill="#182026">[4] virtual</text>
-  <text x="403" y="17.5" text-anchor="end" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="9.5" fill="#6E7B85">TypeScript</text>
-  <text x="16" y="54" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="10.5" fill="#B45309">&gt; github.com/virtual</text>
-  <text x="16" y="82" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="11.5" fill="#44515C">Offline 3D electrical &amp; electronics circuit</text>
-  <text x="16" y="102" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="11.5" fill="#44515C">simulator with real-time analysis.</text>
+  <text x="24" y="17.5" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="10.5" font-weight="700" fill="#182026">[4] minmax.nvim</text>
+  <text x="403" y="17.5" text-anchor="end" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="9.5" fill="#6E7B85">Lua</text>
+  <text x="16" y="54" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="10.5" fill="#B45309">&gt; https://github.com/soulz3r/minmax.nvim</text>
+  <text x="16" y="82" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="11.5" fill="#44515C">Four minimal Neovim palettes with matching terminal ports.</text>
+  <text x="16" y="102" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="11.5" fill="#44515C">Phosphor, mono, amber and oxide variants.</text>
   <line x1="14" y1="146" x2="403" y2="146" stroke="#DDD8CA" stroke-width="1"/>
-  <text x="16" y="170" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="10" fill="#6E7B85">TypeScript · ★ 8 · Forks 1 · MIT</text>
+  <text x="16" y="170" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="9.5" fill="#6E7B85">STARS 0  ·  FORKS 0  ·  main  ·  PUSHED 9d AGO</text>
 </svg>

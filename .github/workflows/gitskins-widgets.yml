@@ -1,49 +1,70 @@
-name: Update GitSkins Live Widgets
+name: Refresh soulz3r Profile Data
 
 on:
   schedule:
-    - cron: "0 */6 * * *"
+    - cron: "1-56/5 * * * *"
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "assets/live-*.svg"
+      - "assets/card-*.svg"
 
 permissions:
   contents: write
 
+concurrency:
+  group: live-profile-refresh
+  cancel-in-progress: false
+
 jobs:
-  update-live-widgets:
+  refresh:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - name: Checkout profile repository
-        uses: actions/checkout@v4
+      - name: Check out latest main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
-      - name: Generate theme-matched live SVGs (zero pip deps)
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Validate widget templates
         run: |
-          if [ ! -f scripts/generate_live_widgets.py ]; then
-            mkdir -p scripts
-            curl -fsSL "https://raw.githubusercontent.com/Furina-he/gitskins/main/live-widgets/generate_live_widgets.py" -o scripts/generate_live_widgets.py
-          fi
+          python -m compileall -q scripts tests
+          python scripts/check_profile.py
+          python -m unittest discover -s tests -v
+          python scripts/generate_live_widgets.py --check-all
+          python scripts/generate_project_cards.py --check
+
+      - name: Generate live GitHub panels
+        env:
+          GITHUB_TOKEN: ${{ secrets.CONTRIBUTIONS_TOKEN }}
+          PROFILE_GITHUB_TOKEN: ${{ secrets.CONTRIBUTIONS_TOKEN }}
+          CONTRIBUTIONS_TOKEN: ${{ secrets.CONTRIBUTIONS_TOKEN }}
+        run: |
           python scripts/generate_live_widgets.py \
-            --username "${{ github.repository_owner }}" \
+            --username "soulz3r" \
             --theme "crt-terminal" \
-            --widgets "github-stats:2,commit-streak:2,recent-activity:2,coding-rhythm:4" \
-            --city "Shanghai" \
-            --unit "C" \
-            --tz-offset "-7" \
-            --rss-url "" \
+            --widgets "github-stats:2,coding-rhythm:2,recent-activity:2,commit-streak:2" \
+            --tz-offset "6" \
             --out-dir "assets"
 
-      - name: Commit & push updated SVGs if changed
+      - name: Generate featured repository cards
+        env:
+          GITHUB_TOKEN: ${{ secrets.CONTRIBUTIONS_TOKEN }}
+        run: python scripts/generate_project_cards.py --username "soulz3r" --out-dir "assets"
+
+      - name: Commit refreshed panels
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/live-*.svg
+          git add assets/live-*.svg assets/card-*.svg
           if ! git diff --cached --quiet; then
-            git commit -m "chore(gitskins): refresh live profile widgets"
+            git commit -m "chore: refresh live GitHub panels"
             git push
           fi

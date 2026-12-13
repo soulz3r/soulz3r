@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""GitSkins Zero-503 Live Widgets Generator (Python 3.10+ stdlib only).
+"""soulz3r Zero-503 Live Widgets Generator (Python 3.10+ stdlib only).
 
 Generates Light & Dark theme-matched SVGs for GitHub Actions cron workflows:
   - github-stats    (2/3/4 cols x 160px) — GitHub metrics + proportional language bar
-  - coding-rhythm   (2/3/4 cols x 160px) — 24h commit histogram + circadian persona
+  - coding-rhythm   (2/3/4 cols x 160px) — recent public GitHub event timing by local hour (not coding time)
   - rss-feed        (2/3/4 cols x 160px) — Latest 3 RSS/Atom articles
   - live-weather    (1/2   cols x 160px) — Open-Meteo real-time pixel weather window
   - wakatime-weekly (2/3/4 cols x 160px) — WakaTime 7-day coding hours + language breakdown
@@ -457,10 +457,10 @@ def render_theme_frame(
 
 
 # ---------------------------------------------------------------------------
-# Live Data Fetchers (stdlib urllib, graceful offline fallback)
+# Live Data Fetchers (stdlib urllib, explicit demo fixtures for offline validation)
 # ---------------------------------------------------------------------------
 def http_get_json(url: str, headers: dict[str, str] | None = None, timeout: int = 12) -> object:
-    req_headers = {"User-Agent": "GitSkins-LiveWidgets/0.4"}
+    req_headers = {"User-Agent": "soulz3r-LiveWidgets/0.4"}
     if headers:
         req_headers.update(headers)
     req = urllib.request.Request(url, headers=req_headers)
@@ -468,25 +468,79 @@ def http_get_json(url: str, headers: dict[str, str] | None = None, timeout: int 
         return json.loads(resp.read().decode("utf-8"))
 
 
+def build_language_breakdown(language_bytes: dict[str, int]) -> list[tuple[str, int]]:
+    """Return a compact source-byte breakdown, keeping C visible when present."""
+    ranked: list[tuple[str, int]] = []
+    for language, byte_count in language_bytes.items():
+        count = max(0, int(byte_count))
+        if count:
+            ranked.append((str(language), count))
+    ranked.sort(key=lambda item: item[1], reverse=True)
+    if not ranked:
+        return [("No language data", 100)]
+
+    if len(ranked) > 3:
+        c_language = next((item for item in ranked if item[0].casefold() == "c"), None)
+        selected = ([c_language] if c_language else []) + [
+            item for item in ranked if item != c_language
+        ][: 3 - (1 if c_language else 0)]
+        selected_names = {name for name, _ in selected}
+        remainder = [item for item in ranked if item[0] not in selected_names]
+        categories = selected + ([("Other", sum(count for _, count in remainder))] if remainder else [])
+    else:
+        categories = ranked
+
+    total_bytes = sum(count for _, count in categories)
+    raw_percentages = [count * 100 / total_bytes for _, count in categories]
+    percentages = [int(value) for value in raw_percentages]
+    remaining = 100 - sum(percentages)
+    remainders = sorted(
+        range(len(categories)),
+        key=lambda idx: raw_percentages[idx] - percentages[idx],
+        reverse=True,
+    )
+    for idx in remainders[:remaining]:
+        percentages[idx] += 1
+    return [(name, percentage) for (name, _), percentage in zip(categories, percentages)]
+
+
 def fetch_github_stats(username: str, token: str, demo: bool) -> dict:
-    if demo or not username:
+    if demo:
         return {
-            "username": username or "Furina-he",
+            "username": username or "demo-user",
             "stars": 148,
             "repos": 16,
             "followers": 52,
             "prs": 38,
-            "langs": [("Rust", 42), ("TypeScript", 31), ("Python", 19), ("Shell", 8)],
+            "langs": [("C", 38), ("Rust", 27), ("Lua", 21), ("Other", 14)],
+            "language_scope": "PUBLIC SOURCE REPOS",
+            "private_language_note": "PRIVATE REPO LANGUAGES · C",
         }
+    if not username:
+        raise RuntimeError("A GitHub username is required for live stats.")
     headers = {"Accept": "application/vnd.github+json"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
     try:
         user = http_get_json(f"https://api.github.com/users/{urllib.parse.quote(username)}", headers)
-        repos = http_get_json(
-            f"https://api.github.com/users/{urllib.parse.quote(username)}/repos?per_page=100&sort=updated",
-            headers,
-        )
+        if not isinstance(user, dict):
+            raise RuntimeError("GitHub user endpoint returned an unexpected response.")
+
+        # Public profile counters stay public-only. Language totals can also include
+        # private owned repositories when PROFILE_GITHUB_TOKEN is configured.
+        public_repos: list[dict] = []
+        for page in range(1, 11):
+            page_repos = http_get_json(
+                f"https://api.github.com/users/{urllib.parse.quote(username)}/repos"
+                f"?per_page=100&sort=updated&page={page}",
+                headers,
+            )
+            if not isinstance(page_repos, list):
+                raise RuntimeError("GitHub repositories endpoint returned an unexpected response.")
+            public_repos.extend(r for r in page_repos if isinstance(r, dict))
+            if len(page_repos) < 100:
+                break
+
         prs_total = 0
         try:
             pr_res = http_get_json(
@@ -494,37 +548,137 @@ def fetch_github_stats(username: str, token: str, demo: bool) -> dict:
                 headers,
             )
             prs_total = int(pr_res.get("total_count", 0)) if isinstance(pr_res, dict) else 0
-        except Exception:
-            prs_total = 0
+        except Exception as exc:
+            raise RuntimeError(f"GitHub pull request count fetch failed: {exc}") from exc
 
-        stars = sum(int(r.get("stargazers_count", 0)) for r in repos if isinstance(r, dict))
-        lang_weights: dict[str, int] = {}
-        for r in repos:
-            if not isinstance(r, dict) or r.get("fork"):
-                continue
-            lang = r.get("language")
-            if lang:
-                lang_weights[lang] = lang_weights.get(lang, 0) + max(1, int(r.get("size", 1)))
-        total_w = sum(lang_weights.values()) or 1
-        top = sorted(lang_weights.items(), key=lambda kv: kv[1], reverse=True)[:4]
-        langs = [(k, max(1, round(v * 100 / total_w))) for k, v in top] or [("Code", 100)]
+        stars = sum(int(repo.get("stargazers_count", 0)) for repo in public_repos)
+        language_repositories = [
+            repo for repo in public_repos
+            if not repo.get("fork") and repo.get("languages_url")
+        ]
+        language_headers: dict[str, dict[str, str]] = {
+            str(repo.get("full_name", "")): headers for repo in language_repositories
+        }
+        language_scope = "PUBLIC SOURCE REPOS"
+
+        # Use the same personal token for GitHub reads and private language metadata.
+        # PROFILE_GITHUB_TOKEN remains as a backward-compatible environment alias.
+        profile_token = (
+            os.environ.get("PROFILE_GITHUB_TOKEN", "").strip()
+            or resolve_github_api_token(token)
+        )
+        if profile_token:
+            private_headers = {
+                "Accept": "application/vnd.github+json",
+                "Authorization": f"Bearer {profile_token}",
+            }
+            try:
+                owned_repositories: list[dict] = []
+                for page in range(1, 11):
+                    page_repos = http_get_json(
+                        "https://api.github.com/user/repos"
+                        f"?visibility=all&affiliation=owner&per_page=100&sort=updated&page={page}",
+                        private_headers,
+                    )
+                    if not isinstance(page_repos, list):
+                        raise RuntimeError("Authenticated repository listing returned an unexpected response.")
+                    owned_repositories.extend(r for r in page_repos if isinstance(r, dict))
+                    if len(page_repos) < 100:
+                        break
+
+                known_names = {str(repo.get("full_name", "")).lower() for repo in language_repositories}
+                private_visible_repositories = [
+                    repo for repo in owned_repositories
+                    if str((repo.get("owner") or {}).get("login", "")).lower() == username.lower()
+                    and repo.get("private")
+                ]
+                private_repositories = [
+                    repo for repo in private_visible_repositories
+                    if not repo.get("fork")
+                    and repo.get("languages_url")
+                    and str(repo.get("full_name", "")).lower() not in known_names
+                ]
+                for repo in private_repositories:
+                    full_name = str(repo.get("full_name", ""))
+                    language_repositories.append(repo)
+                    language_headers[full_name] = private_headers
+                if private_repositories:
+                    language_scope = "OWNED SOURCE REPOS"
+                else:
+                    print(
+                        f"[live-widgets] CONTRIBUTIONS_TOKEN can see {len(owned_repositories)} owned repositories "
+                        f"and {len(private_visible_repositories)} owned private repositories, but no eligible "
+                        "private source repositories are accessible. For a fine-grained PAT, include the private source "
+                        "repository under Repository access and grant Metadata: read; for a classic PAT, "
+                        "grant the repo scope. Language totals remain public-only.",
+                        file=sys.stderr,
+                    )
+            except Exception as exc:
+                print(
+                    "[live-widgets] Could not list private repositories; language totals remain public-only: "
+                    f"{exc}",
+                    file=sys.stderr,
+                )
+        else:
+            print(
+                "[live-widgets] PROFILE_GITHUB_TOKEN is not set; language totals are public-only.",
+                file=sys.stderr,
+            )
+
+        language_bytes: dict[str, int] = {}
+        private_languages_read = 0
+        for repo in language_repositories:
+            full_name = str(repo.get("full_name", ""))
+            repo_headers = language_headers.get(full_name, headers)
+            try:
+                raw_languages = http_get_json(str(repo["languages_url"]), repo_headers)
+            except Exception as exc:
+                if repo.get("private"):
+                    print(
+                        f"[live-widgets] Could not read private language metadata for {full_name}: {exc}",
+                        file=sys.stderr,
+                    )
+                    continue
+                raise
+            if not isinstance(raw_languages, dict):
+                if repo.get("private"):
+                    print(
+                        f"[live-widgets] Private language metadata was invalid for {full_name}; skipping it.",
+                        file=sys.stderr,
+                    )
+                    continue
+                raise RuntimeError(f"GitHub languages endpoint returned invalid data for {full_name}.")
+            if repo.get("private"):
+                private_languages_read += 1
+            for language, byte_count in raw_languages.items():
+                count = max(0, int(byte_count))
+                if count:
+                    language_bytes[str(language)] = language_bytes.get(str(language), 0) + count
+
+        if private_languages_read == 0:
+            language_scope = "PUBLIC SOURCE REPOS"
+
+        langs = build_language_breakdown(language_bytes)
+
         return {
             "username": user.get("login", username),
             "stars": stars,
-            "repos": int(user.get("public_repos", len(repos))),
+            "repos": int(user.get("public_repos", len(public_repos))),
             "followers": int(user.get("followers", 0)),
             "prs": prs_total,
             "langs": langs,
+            "language_scope": language_scope,
+            "private_language_note": "PRIVATE REPO LANGUAGES · C",
         }
     except Exception as exc:
-        print(f"[warn] github-stats fetch failed ({exc}), using fallback", file=sys.stderr)
-        return fetch_github_stats(username, "", True)
-
+        raise RuntimeError(f"GitHub stats fetch failed: {exc}") from exc
 
 def fetch_coding_rhythm(username: str, tz_offset: int, token: str, demo: bool) -> dict:
-    if demo or not username:
+    if demo:
         hours = [5, 3, 1, 0, 0, 1, 2, 4, 8, 12, 14, 11, 9, 13, 15, 12, 10, 8, 11, 16, 19, 22, 17, 10]
     else:
+        if not username:
+            raise RuntimeError("A GitHub username is required for live event rhythm.")
         headers = {"Accept": "application/vnd.github+json"}
         if token:
             headers["Authorization"] = f"Bearer {token}"
@@ -535,51 +689,68 @@ def fetch_coding_rhythm(username: str, tz_offset: int, token: str, demo: bool) -
                 headers,
             )
             tz = timezone(timedelta(hours=tz_offset))
-            for ev in events if isinstance(events, list) else []:
-                ts = ev.get("created_at") if isinstance(ev, dict) else None
+            if not isinstance(events, list):
+                raise RuntimeError("GitHub events endpoint returned an unexpected response.")
+            profile_repo = f"{username.lower()}/{username.lower()}"
+            for ev in events:
+                if not isinstance(ev, dict):
+                    continue
+                actor = str((ev.get("actor") or {}).get("login") or "")
+                repo = str((ev.get("repo") or {}).get("name") or "").lower()
+                if (
+                    actor.lower() != username.lower()
+                    or actor.lower().endswith("[bot]")
+                    or repo == profile_repo
+                ):
+                    continue
+                ts = ev.get("created_at")
                 if not ts:
                     continue
                 dt = datetime.fromisoformat(ts.replace("Z", "+00:00")).astimezone(tz)
                 hours[dt.hour] += 1
         except Exception as exc:
-            print(f"[warn] coding-rhythm fetch failed ({exc}), using fallback", file=sys.stderr)
-            return fetch_coding_rhythm(username, tz_offset, "", True)
+            raise RuntimeError(f"GitHub event activity fetch failed: {exc}") from exc
 
-    total = sum(hours) or 1
-    morning = round(sum(hours[6:12]) * 100 / total)
-    afternoon = round(sum(hours[12:18]) * 100 / total)
-    evening = round(sum(hours[18:24]) * 100 / total)
-    night = max(0, 100 - morning - afternoon - evening)
-    peak_hr = max(range(24), key=lambda i: hours[i])
-    if 5 <= peak_hr < 12:
-        persona = "EARLY BIRD"
-    elif 12 <= peak_hr < 18:
-        persona = "DAY BUILDER"
-    elif 18 <= peak_hr < 22:
-        persona = "EVENING CODER"
+    sample_count = sum(hours)
+    period_counts = [sum(hours[6:12]), sum(hours[12:18]), sum(hours[18:24]), sum(hours[0:6])]
+    if sample_count:
+        raw_percentages = [value * 100 / sample_count for value in period_counts]
+        percentages = [int(value) for value in raw_percentages]
+        remaining = 100 - sum(percentages)
+        remainders = sorted(
+            range(4),
+            key=lambda idx: raw_percentages[idx] - percentages[idx],
+            reverse=True,
+        )
+        for idx in remainders[:remaining]:
+            percentages[idx] += 1
     else:
-        persona = "NIGHT OWL"
+        percentages = [0, 0, 0, 0]
+
+    peak_hr = max(range(24), key=lambda idx: hours[idx]) if sample_count else None
     return {
         "hours": hours,
-        "periods": [("06-12", morning), ("12-18", afternoon), ("18-24", evening), ("00-06", night)],
-        "peak": f"{peak_hr:02d}:00",
-        "persona": persona,
+        "periods": list(zip(("06-12", "12-18", "18-24", "00-06"), percentages)),
+        "peak": f"{peak_hr:02d}:00" if peak_hr is not None else "—",
+        "sample_count": sample_count,
         "tz": f"UTC{'+' if tz_offset >= 0 else ''}{tz_offset}",
     }
 
 
 def fetch_rss_feed(rss_url: str, demo: bool) -> dict:
-    if demo or not rss_url:
+    if demo:
         return {
-            "source": "gitskins.blessc.com",
+            "source": "github.com/soulz3r",
             "items": [
                 ("Designing Deterministic SVG Themes for AI Agents", "11-26"),
                 ("Zero-503 GitHub Profile Widgets via GitHub Actions", "11-22"),
                 ("4-Column 846px Bento Grids Without Wrap Glitches", "11-18"),
             ],
         }
+    if not rss_url:
+        return {"source": "RSS NOT CONFIGURED", "items": [("Add a feed URL", "—")]}
     try:
-        req = urllib.request.Request(rss_url, headers={"User-Agent": "GitSkins-LiveWidgets/0.4"})
+        req = urllib.request.Request(rss_url, headers={"User-Agent": "soulz3r-LiveWidgets/0.4"})
         with urllib.request.urlopen(req, timeout=12) as resp:
             xml_text = resp.read().decode("utf-8", errors="replace")
         root = ET.fromstring(xml_text)
@@ -613,8 +784,9 @@ def fetch_rss_feed(rss_url: str, demo: bool) -> dict:
             raise ValueError("No RSS/Atom entries found")
         return {"source": host, "items": entries[:3]}
     except Exception as exc:
-        print(f"[warn] rss-feed fetch failed ({exc}), using fallback", file=sys.stderr)
-        return fetch_rss_feed("", True)
+        print(f"[warn] rss-feed fetch failed ({exc})", file=sys.stderr)
+        host = urllib.parse.urlparse(rss_url).netloc or "RSS FEED"
+        return {"source": host, "items": [("FEED UNAVAILABLE", "—")]}
 
 
 def map_wmo_code(code: int) -> tuple[str, str]:
@@ -630,7 +802,7 @@ def map_wmo_code(code: int) -> tuple[str, str]:
 
 
 def fetch_live_weather(city: str, unit: str, demo: bool) -> dict:
-    clean_city = (city or "Shanghai").strip()
+    clean_city = (city or "Dhaka").strip()
     u = "F" if (unit or "C").upper() == "F" else "C"
     if demo:
         return {
@@ -666,17 +838,31 @@ def fetch_live_weather(city: str, unit: str, demo: bool) -> dict:
             "wind": f"{round(float(cur.get('wind_speed_10m', 10)))} km/h",
         }
     except Exception as exc:
-        print(f"[warn] live-weather fetch failed ({exc}), using fallback", file=sys.stderr)
-        return fetch_live_weather(clean_city, u, True)
+        print(f"[warn] live-weather fetch failed ({exc})", file=sys.stderr)
+        return {
+            "city": clean_city,
+            "temp": "—",
+            "kind": "cloudy",
+            "label": "UNAVAILABLE",
+            "humidity": "—",
+            "wind": "—",
+        }
 
 
 def fetch_wakatime_weekly(api_key: str, demo: bool) -> dict:
-    if demo or not api_key:
+    if demo:
         return {
             "total": "38h 42m",
             "daily_avg": "5h 31m / day",
             "editor": "VS Code",
             "langs": [("TypeScript", 44), ("Rust", 28), ("Python", 18), ("CSS", 10)],
+        }
+    if not api_key:
+        return {
+            "total": "NOT CONNECTED",
+            "daily_avg": "Add WAKATIME_API_KEY",
+            "editor": "NOT CONNECTED",
+            "langs": [("No data", 0)],
         }
     try:
         tok = base64.b64encode(f"{api_key}:".encode("utf-8")).decode("ascii")
@@ -700,12 +886,17 @@ def fetch_wakatime_weekly(api_key: str, demo: bool) -> dict:
             "langs": langs,
         }
     except Exception as exc:
-        print(f"[warn] wakatime fetch failed ({exc}), using fallback", file=sys.stderr)
-        return fetch_wakatime_weekly("", True)
+        print(f"[warn] wakatime fetch failed ({exc})", file=sys.stderr)
+        return {
+            "total": "UNAVAILABLE",
+            "daily_avg": "Check WakaTime API key",
+            "editor": "UNAVAILABLE",
+            "langs": [("No data", 0)],
+        }
 
 
 def fetch_spotify_recent(client_id: str, client_secret: str, refresh_token: str, demo: bool) -> dict:
-    if demo or not (client_id and client_secret and refresh_token):
+    if demo:
         return {
             "track": "Aruarian Dance",
             "artist": "Nujabes",
@@ -713,6 +904,15 @@ def fetch_spotify_recent(client_id: str, client_secret: str, refresh_token: str,
             "status": "NOW PLAYING",
             "progress": 68,
             "duration": "4:10",
+        }
+    if not (client_id and client_secret and refresh_token):
+        return {
+            "track": "Spotify not connected",
+            "artist": "Add Spotify API credentials",
+            "album": "No live track data",
+            "status": "NOT CONNECTED",
+            "progress": 0,
+            "duration": "—",
         }
     try:
         basic = base64.b64encode(f"{client_id}:{client_secret}".encode("utf-8")).decode("ascii")
@@ -723,7 +923,7 @@ def fetch_spotify_recent(client_id: str, client_secret: str, refresh_token: str,
             headers={
                 "Authorization": f"Basic {basic}",
                 "Content-Type": "application/x-www-form-urlencoded",
-                "User-Agent": "GitSkins-LiveWidgets/0.6",
+                "User-Agent": "soulz3r-LiveWidgets/0.6",
             },
             method="POST",
         )
@@ -733,7 +933,7 @@ def fetch_spotify_recent(client_id: str, client_secret: str, refresh_token: str,
         auth_h = {"Authorization": f"Bearer {access}"}
         item = None
         status = "RECENTLY PLAYED"
-        progress = 72
+        progress = 100
         try:
             now_req = urllib.request.Request("https://api.spotify.com/v1/me/player/currently-playing", headers=auth_h)
             with urllib.request.urlopen(now_req, timeout=12) as nr:
@@ -764,8 +964,15 @@ def fetch_spotify_recent(client_id: str, client_secret: str, refresh_token: str,
             "duration": f"{dur_s // 60}:{dur_s % 60:02d}",
         }
     except Exception as exc:
-        print(f"[warn] spotify fetch failed ({exc}), using fallback", file=sys.stderr)
-        return fetch_spotify_recent("", "", "", True)
+        print(f"[warn] spotify fetch failed ({exc})", file=sys.stderr)
+        return {
+            "track": "Spotify unavailable",
+            "artist": "Check Spotify API credentials",
+            "album": "No live track data",
+            "status": "UNAVAILABLE",
+            "progress": 0,
+            "duration": "—",
+        }
 
 
 # ---------------------------------------------------------------------------
@@ -779,10 +986,10 @@ def render_github_stats_svg(data: dict, theme_id: str, mode: str, span: int, acc
     defs, chrome, top, pad = render_theme_frame(uid, theme_id, mode, t, w, h, "GITHUB STATS", f"@{data['username']}")
     inner_w = w - pad * 2
     kpis = [
-        ("STARS", fmt_num(data["stars"]), t["accent"]),
-        ("REPOS", fmt_num(data["repos"]), t["secondary"]),
+        ("REPO STARS", fmt_num(data["stars"]), t["accent"]),
+        ("PUBLIC REPOS", fmt_num(data["repos"]), t["secondary"]),
         ("FOLLOWERS", fmt_num(data["followers"]), t["tertiary"]),
-        ("PULL REQS", fmt_num(data["prs"]), t["highlight"]),
+        ("PUBLIC PRS", fmt_num(data["prs"]), t["highlight"]),
     ]
     gap = 8
     cell_w = (inner_w - gap * 3) / 4
@@ -823,13 +1030,17 @@ def render_github_stats_svg(data: dict, theme_id: str, mode: str, span: int, acc
             )
             lx += est
 
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="GitHub Stats for {esc(data['username'])}">
+    language_label = f"LANGUAGE SHARE · {data.get('language_scope', 'PUBLIC SOURCE REPOS')} · SOURCE BYTES"
+    private_language_note = str(data.get("private_language_note") or "PRIVATE REPO LANGUAGES · C")
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="GitHub Stats for {esc(data['username'])}; includes private repository language metadata">
   <title>GitHub Stats — @{esc(data['username'])}</title>{f'<defs>{defs}</defs>' if defs else ''}
   {chrome}
 {"".join(kpi_svg)}
+  <text x="{pad}" y="{bar_y - 5}" font-family='{FONT_MONO}' font-size="7.5" font-weight="700" letter-spacing="0.3" fill="{t['muted']}">{esc(language_label)}</text>
   <rect x="{pad}" y="{bar_y}" width="{inner_w}" height="8" fill="{t['borderSoft']}"/>
 {"".join(bar_svg)}
 {"".join(legend_svg)}
+  <text x="{pad}" y="{h - 8}" font-family='{FONT_MONO}' font-size="7.5" font-weight="700" letter-spacing="0.2" fill="{t['muted']}">{esc(private_language_note)}</text>
 </svg>"""
 
 
@@ -838,13 +1049,16 @@ def render_coding_rhythm_svg(data: dict, theme_id: str, mode: str, span: int, ac
     w = col_span_to_px(span)
     h = 160
     uid = f"lrhythm-{theme_id}-{mode}-c{span}"
-    defs, chrome, top, pad = render_theme_frame(uid, theme_id, mode, t, w, h, "CODING RHYTHM", f"{data['tz']} · PEAK {data['peak']}")
+    sample_count = int(data.get("sample_count") or 0)
+    header_meta = f"{data['peak']} {data['tz']}" if sample_count else f"NO DATA {data['tz']}"
+    pill_text = f"N={sample_count}" if sample_count else "NO DATA"
+    defs, chrome, top, pad = render_theme_frame(uid, theme_id, mode, t, w, h, "EVENT RHYTHM", header_meta)
     inner_w = w - pad * 2
     hours: list[int] = data["hours"]
     max_v = max(hours) or 1
 
-    # Persona badge + 24-hour histogram
-    pill_w = round(estimate_px(data["persona"], 9.5, True) + 18)
+    # This is event timing from GitHub's recent public-event feed, not coding time.
+    pill_w = round(estimate_px(pill_text, 9.5, True) + 18)
     chart_top = top + 28
     chart_h = 54
     base_y = chart_top + chart_h
@@ -852,7 +1066,7 @@ def render_coding_rhythm_svg(data: dict, theme_id: str, mode: str, span: int, ac
     bar_w = max(4.0, slot_w - 3.0)
     bars: list[str] = []
     for hr, val in enumerate(hours):
-        bh = max(4.0, (val / max_v) * (chart_h - 4))
+        bh = 0.0 if val <= 0 else max(4.0, (val / max_v) * (chart_h - 4))
         bx = pad + hr * slot_w + (slot_w - bar_w) / 2
         is_peak = val == max_v and val > 0
         fill = t["accent"] if is_peak else (t["secondary"] if val > max_v * 0.55 else t["borderSoft"])
@@ -869,15 +1083,16 @@ def render_coding_rhythm_svg(data: dict, theme_id: str, mode: str, span: int, ac
             f'  <text x="{px:.1f}" y="{p_y}" font-family=\'{FONT_MONO}\' font-size="9.5" fill="{t["muted"]}">{rng} <tspan font-weight="700" fill="{t["ink"]}">{pct}%</tspan></text>'
         )
 
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="Coding Rhythm — {esc(data['persona'])}">
-  <title>Coding Rhythm — {esc(data['persona'])}</title>{f'<defs>{defs}</defs>' if defs else ''}
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="Public GitHub event timing for {sample_count} events">
+  <title>Public event timing — {sample_count} recent events</title>{f'<defs>{defs}</defs>' if defs else ''}
   {chrome}
-  <text x="{pad}" y="{top + 16}" font-family='{head_font(theme_id)}' font-size="14.5" font-weight="800" fill="{t['ink']}">Commit Cadence</text>
+  <text x="{pad}" y="{top + 16}" font-family='{head_font(theme_id)}' font-size="14.5" font-weight="800" fill="{t['ink']}">Public event timing</text>
   <rect x="{w - pad - pill_w}" y="{top + 3}" width="{pill_w}" height="18" fill="{t['accent']}"/>
-  <text x="{w - pad - pill_w / 2}" y="{top + 15}" text-anchor="middle" font-family='{FONT_MONO}' font-size="9" font-weight="700" fill="{t['accentFg']}">{esc(data['persona'])}</text>
+  <text x="{w - pad - pill_w / 2}" y="{top + 15}" text-anchor="middle" font-family='{FONT_MONO}' font-size="9" font-weight="700" fill="{t['accentFg']}">{esc(pill_text)}</text>
   <line x1="{pad}" y1="{base_y + 1.5}" x2="{w - pad}" y2="{base_y + 1.5}" stroke="{t['border']}" stroke-width="1"/>
 {"".join(bars)}
 {"".join(p_svg)}
+  <text x="{pad}" y="{h - 8}" font-family='{FONT_MONO}' font-size="7.2" fill="{t['muted']}">LATEST {sample_count} PUBLIC EVENTS · NOT CODING TIME</text>
 </svg>"""
 
 
@@ -1054,7 +1269,7 @@ def render_spotify_recent_svg(data: dict, theme_id: str, mode: str, span: int, a
     tx = pad + 110
     text_w = w - tx - pad - 44
     prog_w = w - tx - pad
-    prog_fill = max(8, round(prog_w * max(0, min(100, int(data["progress"]))) / 100))
+    prog_fill = round(prog_w * max(0, min(100, int(data["progress"]))) / 100)
 
     eq_bars = ""
     for i, bh in enumerate((12, 22, 16, 26)):
@@ -1072,7 +1287,7 @@ def render_spotify_recent_svg(data: dict, theme_id: str, mode: str, span: int, a
     .eq-{uid}-3 {{ transform-origin: {w - pad - 5}px {top + 40}px; animation: eq_{uid} 1.0s ease-in-out 0.45s infinite; }}
     @media (prefers-reduced-motion: reduce) {{ .disc-{uid}, .eq-{uid}-0, .eq-{uid}-1, .eq-{uid}-2, .eq-{uid}-3 {{ animation: none !important; }} }}
   </style>"""
-        if animated
+        if animated and data.get("status") == "NOW PLAYING"
         else ""
     )
 
@@ -1207,8 +1422,10 @@ def demo_contrib_grid(handle: str) -> list[list[int]]:
 
 def fetch_contribution_snake(username: str, token: str, demo: bool) -> dict:
     handle = (username or "developer").lstrip("@")
-    if demo or not token:
+    if demo:
         return {"username": handle, "total": 1284, "grid": demo_contrib_grid(handle)}
+    if not token:
+        raise RuntimeError("GITHUB_TOKEN is required for the live contribution calendar.")
     level_map = {
         "NONE": 0,
         "FIRST_QUARTILE": 1,
@@ -1224,6 +1441,7 @@ def fetch_contribution_snake(username: str, token: str, demo: bool) -> dict:
             totalContributions
             weeks {
               contributionDays {
+                date
                 contributionLevel
               }
             }
@@ -1240,7 +1458,7 @@ def fetch_contribution_snake(username: str, token: str, demo: bool) -> dict:
             headers={
                 "Authorization": f"Bearer {token}",
                 "Content-Type": "application/json",
-                "User-Agent": "GitSkins-LiveWidgets/0.7",
+                "User-Agent": "soulz3r-LiveWidgets/0.7",
             },
             method="POST",
         )
@@ -1249,22 +1467,28 @@ def fetch_contribution_snake(username: str, token: str, demo: bool) -> dict:
         cal = body["data"]["user"]["contributionsCollection"]["contributionCalendar"]
         weeks = cal.get("weeks") or []
         grid: list[list[int]] = []
+        dates: list[str] = []
         for wk in weeks[-53:]:
             days = wk.get("contributionDays") or []
-            col = [level_map.get(str(d.get("contributionLevel", "NONE")), 0) for d in days[:7]]
+            week_days = days[:7]
+            col = [level_map.get(str(d.get("contributionLevel", "NONE")), 0) for d in week_days]
+            week_dates = [str(d.get("date") or "") for d in week_days]
             while len(col) < 7:
                 col.append(0)
+                week_dates.append("")
             grid.append(col)
+            dates.extend(week_dates)
         while len(grid) < 53:
             grid.insert(0, [0] * 7)
+            dates = [""] * 7 + dates
         return {
             "username": handle,
             "total": int(cal.get("totalContributions", 0)),
             "grid": grid[:53],
+            "dates": dates[: 53 * 7],
         }
     except Exception as exc:
-        print(f"[warn] contribution-snake fetch failed ({exc}), using fallback", file=sys.stderr)
-        return {"username": handle, "total": 1284, "grid": demo_contrib_grid(handle)}
+        raise RuntimeError(f"GitHub contribution calendar fetch failed: {exc}") from exc
 
 
 def render_contribution_snake_svg(data: dict, theme_id: str, mode: str, span: int, accent: str, animated: bool) -> str:
@@ -1277,7 +1501,7 @@ def render_contribution_snake_svg(data: dict, theme_id: str, mode: str, span: in
     grid = data.get("grid") or demo_contrib_grid(handle)
     snake_col, dots = resolve_snake_palette(theme_id, mode, t, accent)
     defs, chrome, top, pad = render_theme_frame(
-        uid, theme_id, mode, t, w, h, "CONTRIBUTION SNAKE", f"@{fit_text(handle, 110, 9.5, True)} · {total:,} COMMITS"
+        uid, theme_id, mode, t, w, h, "CONTRIBUTION SNAKE", f"@{fit_text(handle, 110, 9.5, True)} · {total:,} CONTRIBUTIONS"
     )
 
     cols, rows = 53, 7
@@ -1384,97 +1608,128 @@ def render_contribution_snake_svg(data: dict, theme_id: str, mode: str, span: in
   <g>{"".join(cells)}</g>
   {"".join(snake_nodes)}
   <rect x="{pad}" y="{leg_y - 7}" width="7" height="7" fill="{snake_col}" shape-rendering="crispEdges"/>
-  <text x="{pad + 12}" y="{leg_y}" font-family='{FONT_MONO}' font-size="8.6" font-weight="700" fill="{t['muted']}">GITSKINS GRAPHQL · SNAKE {snake_col} · ZERO-503</text>
+  <text x="{pad + 12}" y="{leg_y}" font-family='{FONT_MONO}' font-size="8.6" font-weight="700" fill="{t['muted']}">GITHUB CONTRIBUTIONS · SNAKE {snake_col} · PROFILE-LIVE</text>
   <text x="{leg_x - 6}" y="{leg_y}" text-anchor="end" font-family='{FONT_MONO}' font-size="8.4" fill="{t['muted']}">LESS</text>
   {leg_dots}
   <text x="{leg_x + 62}" y="{leg_y}" font-family='{FONT_MONO}' font-size="8.4" fill="{t['muted']}">MORE</text>
 </svg>"""
 
 
-def render_contrib_skyline_svg(data: dict, theme_id: str, mode: str, span: int, accent: str, animated: bool) -> str:
-    t = resolve_tokens(theme_id, mode, accent)
-    w = col_span_to_px(max(3, min(4, span)))
-    h = 160
-    uid = f"lsky-{theme_id}-{mode}-c{span}"
-    handle = str(data.get("username") or "developer")
-    total = int(data.get("total") or 0)
-    full_grid = data.get("grid") or demo_contrib_grid(handle)
-    weeks = 18 if span >= 4 else 14
-    slice_grid = full_grid[-weeks:]
-    _snake_col, dots = resolve_snake_palette(theme_id, mode, t, accent)
-    defs, chrome, top, pad = render_theme_frame(
-        uid, theme_id, mode, t, w, h, "3D SKYLINE", f"@{fit_text(handle, 100, 9.5, True)} · {total:,} COMMITS"
-    )
-
-    dx = 16.5 if span >= 4 else 13.8
-    dy = 6.4 if span >= 4 else 5.6
-    row_dx = -11.5
-    row_dy = 6.2
-    grid_span_x = (weeks - 1) * dx + 6 * row_dx
-    origin_x = round(w / 2 - grid_span_x / 2) + 8
-    origin_y = top + 34
-
-    polys: list[str] = []
-    for c in range(weeks):
-        for r in range(7):
-            lvl = max(0, min(4, int(slice_grid[c][r]))) if c < len(slice_grid) and r < len(slice_grid[c]) else 0
-            bh = 2 if lvl == 0 else 6 + lvl * 8
-            bx = origin_x + c * dx + r * row_dx
-            by = origin_y + c * dy + r * row_dy
-            hw = dx * 0.44
-            hh = dy * 0.46
-            top_c = dots[lvl]
-            left_c = mix_hex_color(top_c, "#000000", 0.28 if mode == "dark" else 0.20)
-            right_c = mix_hex_color(top_c, "#000000", 0.48 if mode == "dark" else 0.36)
-            ty = by - bh
-            top_pts = f"{bx:.1f},{ty - hh:.1f} {bx + hw:.1f},{ty:.1f} {bx:.1f},{ty + hh:.1f} {bx - hw:.1f},{ty:.1f}"
-            left_pts = f"{bx - hw:.1f},{ty:.1f} {bx:.1f},{ty + hh:.1f} {bx:.1f},{by + hh:.1f} {bx - hw:.1f},{by:.1f}"
-            right_pts = f"{bx:.1f},{ty + hh:.1f} {bx + hw:.1f},{ty:.1f} {bx + hw:.1f},{by:.1f} {bx:.1f},{by + hh:.1f}"
-            polys.append(
-                f'<polygon points="{left_pts}" fill="{left_c}"/><polygon points="{right_pts}" fill="{right_c}"/><polygon points="{top_pts}" fill="{top_c}"/>'
-            )
-
-    foot_y = h - 18
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="3D Contribution Skyline for @{esc(handle)}">
-  <title>3D Contribution Skyline — @{esc(handle)}</title>{f'<defs>{defs}</defs>' if defs else ''}
-  {chrome}
-  <g>{"".join(polys)}</g>
-  <rect x="{pad}" y="{foot_y - 7}" width="6" height="6" fill="{t['accent']}" shape-rendering="crispEdges"/>
-  <text x="{pad + 11}" y="{foot_y}" font-family='{FONT_MONO}' font-size="8.6" font-weight="700" fill="{t['muted']}">ISOMETRIC {weeks}W × 7D · ZERO-503</text>
-  <text x="{w - pad}" y="{foot_y}" text-anchor="end" font-family='{FONT_MONO}' font-size="8.6" fill="{t['muted']}">GITHUB GRAPHQL</text>
-</svg>"""
-
-
 def compute_streak_stats(calendar_data: dict) -> dict:
     grid = calendar_data.get("grid") or []
-    flat = [lvl for col in grid for lvl in col]
+    flat = [int(level) for col in grid for level in col]
     if not flat:
-        return {"username": calendar_data.get("username", "developer"), "current": 42, "longest": 96, "total": 1284, "last14": [1] * 14}
-    longest = 0
-    run = 0
-    for v in flat:
-        if v > 0:
-            run += 1
+        return {
+            "username": calendar_data.get("username", "developer"),
+            "current": 0,
+            "longest": 0,
+            "total": 0,
+            "last14": [0] * 14,
+        }
+
+    raw_dates = calendar_data.get("dates") or []
+    dated_days: list[tuple[datetime.date, int]] = []
+    if len(raw_dates) == len(flat):
+        for raw_date, level in zip(raw_dates, flat):
+            try:
+                value = str(raw_date)
+                if len(value) == 10:
+                    day = datetime.strptime(value, "%Y-%m-%d").date()
+                else:
+                    day = datetime.fromisoformat(value.replace("Z", "+00:00")).date()
+            except (TypeError, ValueError):
+                continue
+            dated_days.append((day, level))
+
+    if dated_days:
+        today = datetime.now(timezone.utc).date()
+        dated_days = [(day, level) for day, level in dated_days if day <= today]
+        longest = 0
+        run = 0
+        previous_day = None
+        for day, level in dated_days:
+            if previous_day is not None and day != previous_day + timedelta(days=1):
+                run = 0
+            run = run + 1 if level > 0 else 0
             longest = max(longest, run)
-        else:
-            run = 0
-    cur = 0
-    idx = len(flat) - 1
-    if idx >= 0 and flat[idx] == 0:
-        idx -= 1
-    while idx >= 0 and flat[idx] > 0:
-        cur += 1
-        idx -= 1
-    last14 = [1 if v > 0 else 0 for v in flat[-14:]]
-    while len(last14) < 14:
-        last14.insert(0, 0)
+            previous_day = day
+
+        current = 0
+        idx = len(dated_days) - 1
+        if idx >= 0 and dated_days[idx][0] == today and dated_days[idx][1] == 0:
+            idx -= 1
+        while idx >= 0:
+            day, level = dated_days[idx]
+            if level <= 0:
+                break
+            if idx < len(dated_days) - 1:
+                next_day = dated_days[idx + 1][0]
+                if next_day != day + timedelta(days=1):
+                    break
+            current += 1
+            idx -= 1
+
+        cutoff = today - timedelta(days=13)
+        recent = [1 if level > 0 else 0 for day, level in dated_days if day >= cutoff]
+        last14 = ([0] * max(0, 14 - len(recent)) + recent)[-14:]
+    else:
+        # Demo fixtures and older cached data have no dates; retain their
+        # deterministic calendar-only calculation.
+        longest = 0
+        run = 0
+        for level in flat:
+            if level > 0:
+                run += 1
+                longest = max(longest, run)
+            else:
+                run = 0
+        current = 0
+        idx = len(flat) - 1
+        if idx >= 0 and flat[idx] == 0:
+            idx -= 1
+        while idx >= 0 and flat[idx] > 0:
+            current += 1
+            idx -= 1
+        last14 = [1 if level > 0 else 0 for level in flat[-14:]]
+        while len(last14) < 14:
+            last14.insert(0, 0)
+
     return {
         "username": calendar_data.get("username", "developer"),
-        "current": cur,
-        "longest": max(longest, cur),
+        "current": current,
+        "longest": max(longest, current),
         "total": int(calendar_data.get("total") or 0),
         "last14": last14,
     }
+
+
+def validate_streak_date_handling() -> None:
+    today = datetime.now(timezone.utc).date()
+    start = today - timedelta(days=13)
+    dates = [
+        datetime.combine(start + timedelta(days=i), datetime.min.time(), tzinfo=timezone.utc)
+        .isoformat()
+        .replace("+00:00", "Z")
+        for i in range(20)
+    ]
+    levels = [0] * 20
+    levels[11] = 1  # two days ago
+    levels[12] = 1  # yesterday
+    fixture = {"username": "test", "total": 2, "grid": [levels[:7], levels[7:14], levels[14:]], "dates": dates}
+    result = compute_streak_stats(fixture)
+    if result["current"] != 2 or result["last14"][-3:-1] != [1, 1]:
+        raise RuntimeError(f"Streak date validation failed: {result}")
+    levels[13] = 1  # today's contribution extends the streak
+    fixture["grid"] = [levels[:7], levels[7:14], levels[14:]]
+    result = compute_streak_stats(fixture)
+    if result["current"] != 3:
+        raise RuntimeError(f"Today's contribution validation failed: {result}")
+    levels[13] = 0
+    levels[12] = 0  # a missed day must break the current streak
+    fixture["grid"] = [levels[:7], levels[7:14], levels[14:]]
+    result = compute_streak_stats(fixture)
+    if result["current"] != 0:
+        raise RuntimeError(f"Streak gap validation failed: {result}")
 
 
 def render_commit_streak_svg(data: dict, theme_id: str, mode: str, span: int, accent: str, animated: bool) -> str:
@@ -1487,9 +1742,9 @@ def render_commit_streak_svg(data: dict, theme_id: str, mode: str, span: int, ac
     cur = int(data.get("current") or 0)
     best = int(data.get("longest") or cur)
     total = int(data.get("total") or cur)
-    last14 = data.get("last14") or [1] * 14
+    last14 = data.get("last14") or [0] * 14
     defs, chrome, top, pad = render_theme_frame(
-        uid, theme_id, mode, t, w, h, "STREAK", f"@{fit_text(handle, 100, 9, True)}" if wide else "LIVE"
+        uid, theme_id, mode, t, w, h, "CONTRIB STREAK", f"@{fit_text(handle, 100, 9, True)}" if wide else "LIVE"
     )
     fx = pad + (26 if wide else 18)
     fy = top + 14
@@ -1512,11 +1767,11 @@ def render_commit_streak_svg(data: dict, theme_id: str, mode: str, span: int, ac
     if wide:
         metrics = f"""
   <text x="{pad + 72}" y="{top + 34}" font-family='{head_font(theme_id)}' font-size="30" font-weight="800" fill="{t['ink']}">{cur}<tspan font-family='{FONT_MONO}' font-size="11" font-weight="700" fill="{t['accent']}"> DAYS</tspan></text>
-  <text x="{pad + 72}" y="{top + 52}" font-family='{FONT_MONO}' font-size="9.5" fill="{t['muted']}">CURRENT STREAK · ACTIVE</text>
+  <text x="{pad + 72}" y="{top + 52}" font-family='{FONT_MONO}' font-size="9.5" fill="{t['muted']}">{'CURRENT STREAK · ACTIVE' if cur > 0 else 'NO ACTIVE STREAK'}</text>
   <line x1="{w - pad - 118}" y1="{top + 8}" x2="{w - pad - 118}" y2="{top + 62}" stroke="{t['borderSoft']}" stroke-width="0.9"/>
   <text x="{w - pad - 104}" y="{top + 21}" font-family='{FONT_MONO}' font-size="8.5" fill="{t['muted']}">LONGEST</text>
   <text x="{w - pad - 104}" y="{top + 37}" font-family='{head_font(theme_id)}' font-size="15" font-weight="800" fill="{t['ink']}">{best}d</text>
-  <text x="{w - pad - 104}" y="{top + 52}" font-family='{FONT_MONO}' font-size="8.5" fill="{t['muted']}">YEAR <tspan fill="{t['sub']}" font-weight="700">{total:,}</tspan></text>"""
+  <text x="{w - pad - 104}" y="{top + 52}" font-family='{FONT_MONO}' font-size="8.5" fill="{t['muted']}">LAST 12M <tspan fill="{t['sub']}" font-weight="700">{total:,}</tspan></text>"""
     else:
         metrics = f"""
   <text x="{pad + 56}" y="{top + 36}" font-family='{head_font(theme_id)}' font-size="28" font-weight="800" fill="{t['ink']}">{cur}<tspan font-family='{FONT_MONO}' font-size="10" fill="{t['accent']}">d</tspan></text>
@@ -1529,8 +1784,8 @@ def render_commit_streak_svg(data: dict, theme_id: str, mode: str, span: int, ac
         if animated
         else ""
     )
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="Commit Streak: {cur} days">
-  <title>Commit Streak — {cur} days</title>{f'<defs>{defs}</defs>' if defs else ''}
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="Contribution Streak: {cur} days">
+  <title>Contribution Streak — {cur} days</title>{f'<defs>{defs}</defs>' if defs else ''}
   {style_block}
   {chrome}
   {flame_svg}
@@ -1542,28 +1797,27 @@ def render_commit_streak_svg(data: dict, theme_id: str, mode: str, span: int, ac
 
 def fetch_recent_activity(username: str, token: str, demo: bool) -> dict:
     handle = (username or "developer").lstrip("@")
-    fallback = {
-        "username": handle,
-        "events": [
-            ("PUSH", f"{handle}/gitskins · feat: high-recognition skins & widgets", "2h"),
-            ("REL", f"{handle}/cloudlink · v0.6.0 switchboard", "1d"),
-            ("PR", f"{handle}/OpenPet · crisp desktop companion", "3d"),
-        ],
-    }
-    if demo or not username:
+    fallback = {"username": handle, "events": []}
+    if demo:
         return fallback
+    if not username:
+        raise RuntimeError("A GitHub username is required for recent activity.")
     try:
         headers = {"Authorization": f"Bearer {token}"} if token else {}
-        raw = http_get_json(f"https://api.github.com/users/{urllib.parse.quote(handle)}/events/public?per_page=20", headers)
+        raw = http_get_json(f"https://api.github.com/users/{urllib.parse.quote(handle)}/events/public?per_page=100", headers)
         if not isinstance(raw, list):
-            return fallback
+            raise RuntimeError("GitHub events endpoint returned an unexpected response.")
         now = datetime.now(timezone.utc)
         events: list[tuple[str, str, str]] = []
+        seen_push_repositories: set[str] = set()
         for ev in raw:
             if not isinstance(ev, dict):
                 continue
+            actor = str((ev.get("actor") or {}).get("login") or "")
             etype = str(ev.get("type") or "")
             repo = str((ev.get("repo") or {}).get("name") or "")
+            if actor.lower().endswith("[bot]") or repo.lower() == f"{handle.lower()}/{handle.lower()}":
+                continue
             payload = ev.get("payload") or {}
             created = str(ev.get("created_at") or "")
             age = "now"
@@ -1575,8 +1829,16 @@ def fetch_recent_activity(username: str, token: str, demo: bool) -> dict:
                 except Exception:
                     age = "new"
             if etype == "PushEvent":
+                repo_key = repo.lower()
+                if repo_key in seen_push_repositories:
+                    continue
+                seen_push_repositories.add(repo_key)
                 commits = payload.get("commits") or []
-                msg = str(commits[0].get("message", "push commits")).splitlines()[0] if commits and isinstance(commits[0], dict) else "push updates"
+                size = int(payload.get("size") or len(commits) or 0)
+                ref = str(payload.get("ref") or "")
+                branch = ref.rsplit("/", 1)[-1] if ref else "branch"
+                head = str(payload.get("head") or "")[:7]
+                msg = str(commits[0].get("message", "")).splitlines()[0] if commits and isinstance(commits[0], dict) else (f"{size} commits → {branch}" if size else (f"push {branch} · {head}" if head else f"push to {branch}"))
                 events.append(("PUSH", f"{repo} · {msg}", age))
             elif etype == "ReleaseEvent":
                 tag = str((payload.get("release") or {}).get("tag_name") or "release")
@@ -1586,12 +1848,36 @@ def fetch_recent_activity(username: str, token: str, demo: bool) -> dict:
                 events.append(("PR", f"{repo} · {title}", age))
             elif etype == "WatchEvent":
                 events.append(("STAR", f"starred {repo}", age))
+            elif etype == "CreateEvent":
+                ref_type = str(payload.get("ref_type") or "resource")
+                ref_name = str(payload.get("ref") or "")
+                detail = f" {ref_name}" if ref_name else ""
+                events.append(("NEW", f"{repo} · created {ref_type}{detail}", age))
+            elif etype == "IssuesEvent":
+                issue = payload.get("issue") or {}
+                title = str(issue.get("title") or "issue")
+                action = str(payload.get("action") or "updated")
+                events.append(("ISSUE", f"{repo} · {action}: {title}", age))
+            elif etype == "IssueCommentEvent":
+                issue = payload.get("issue") or {}
+                title = str(issue.get("title") or "issue")
+                events.append(("COMM", f"{repo} · commented on {title}", age))
+            elif etype == "PullRequestReviewEvent":
+                pr = payload.get("pull_request") or {}
+                title = str(pr.get("title") or "pull request")
+                events.append(("REVIEW", f"{repo} · reviewed {title}", age))
+            elif etype == "ForkEvent":
+                events.append(("FORK", f"{repo} · forked", age))
+            elif etype == "DeleteEvent":
+                ref_type = str(payload.get("ref_type") or "resource")
+                ref_name = str(payload.get("ref") or "")
+                detail = f" {ref_name}" if ref_name else ""
+                events.append(("DEL", f"{repo} · deleted {ref_type}{detail}", age))
             if len(events) >= 3:
                 break
-        return {"username": handle, "events": events[:3]} if events else fallback
+        return {"username": handle, "events": events[:3]}
     except Exception as exc:
-        print(f"[warn] recent-activity fetch failed ({exc}), using fallback", file=sys.stderr)
-        return fallback
+        raise RuntimeError(f"GitHub recent activity fetch failed: {exc}") from exc
 
 
 def render_recent_activity_svg(data: dict, theme_id: str, mode: str, span: int, accent: str, animated: bool) -> str:
@@ -1603,10 +1889,27 @@ def render_recent_activity_svg(data: dict, theme_id: str, mode: str, span: int, 
     defs, chrome, top, pad = render_theme_frame(
         uid, theme_id, mode, t, w, h, "ACTIVITY LOG", f"@{fit_text(handle, 110, 9.2, True)}"
     )
-    badge_cols = {"PUSH": t["accent"], "REL": t["highlight"], "PR": t["tertiary"], "STAR": t["secondary"]}
+    badge_cols = {
+        "PUSH": t["accent"],
+        "REL": t["highlight"],
+        "PR": t["tertiary"],
+        "STAR": t["secondary"],
+        "NEW": t["secondary"],
+        "ISSUE": t["highlight"],
+        "COMM": t["tertiary"],
+        "REVIEW": t["accent"],
+        "FORK": t["secondary"],
+        "DEL": t["muted"],
+    }
     msg_max_w = w - pad * 2 - 92
     rows_svg: list[str] = []
-    for idx, (kind, msg, age) in enumerate((data.get("events") or [])[:3]):
+    events = (data.get("events") or [])[:3]
+    if not events:
+        rows_svg.append(
+            f'<text x="{w / 2}" y="{top + 48}" text-anchor="middle" font-family="&quot;JetBrains Mono&quot;, &quot;SFMono-Regular&quot;, Consolas, &quot;Liberation Mono&quot;, Menlo, monospace" font-size="10.5" fill="{t['muted']}">NO RECENT PUBLIC EVENTS</text>'
+            f'<text x="{w / 2}" y="{top + 66}" text-anchor="middle" font-family="&quot;JetBrains Mono&quot;, &quot;SFMono-Regular&quot;, Consolas, &quot;Liberation Mono&quot;, Menlo, monospace" font-size="9" fill="{t['muted']}">Even terminals need sleep.</text>'
+        )
+    for idx, (kind, msg, age) in enumerate(events):
         y = top + 21 + idx * 33
         if idx > 0:
             rows_svg.append(f'  <line x1="{pad}" y1="{y - 18}" x2="{w - pad}" y2="{y - 18}" stroke="{t["borderSoft"]}" stroke-width="0.8"/>')
@@ -1628,36 +1931,43 @@ def render_recent_activity_svg(data: dict, theme_id: str, mode: str, span: int, 
 
 def parse_widget_specs(raw: str) -> list[tuple[str, int]]:
     defaults = {
-        "github-stats": 2,
-        "coding-rhythm": 2,
-        "rss-feed": 3,
-        "live-weather": 1,
-        "wakatime-weekly": 2,
-        "spotify-recent": 2,
-        "contribution-snake": 4,
-        "contrib-skyline": 4,
-        "commit-streak": 2,
-        "recent-activity": 2,
+        "github-stats": 2, "coding-rhythm": 2, "rss-feed": 3,
+        "live-weather": 1, "wakatime-weekly": 2, "spotify-recent": 2,
+        "contribution-snake": 4, "commit-streak": 2, "recent-activity": 2,
     }
+    if not raw or not raw.strip():
+        return [("github-stats", 2), ("coding-rhythm", 2)]
     out: list[tuple[str, int]] = []
-    for part in (raw or "").split(","):
+    for part in raw.split(","):
         part = part.strip()
         if not part:
             continue
         if ":" in part:
-            wid, sp = part.split(":", 1)
-            wid = wid.strip()
-            span = int(sp.strip()) if sp.strip().isdigit() else defaults.get(wid, 2)
+            wid, raw_span = part.split(":", 1)
+            wid, raw_span = wid.strip(), raw_span.strip()
+            if not raw_span.isdigit():
+                raise ValueError(f"Invalid span for widget {wid!r}: {raw_span!r}")
+            span = int(raw_span)
         else:
-            wid = part
-            span = defaults.get(wid, 2)
-        if wid in defaults:
-            out.append((wid, max(1, min(4, span))))
-    return out or [("github-stats", 2), ("coding-rhythm", 2)]
+            wid, span = part, defaults.get(part, 2)
+        if wid not in defaults:
+            raise ValueError(f"Unknown widget {wid!r}. Available widgets: {', '.join(defaults)}")
+        if not 1 <= span <= 4:
+            raise ValueError(f"Widget span must be between 1 and 4: {wid}:{span}")
+        out.append((wid, span))
+    if not out:
+        raise ValueError("No widgets were selected.")
+    return out
+
+
+def resolve_github_api_token(fallback_token: str = "") -> str:
+    """Use the personal token for every GitHub API read, falling back only if absent."""
+    return os.environ.get("CONTRIBUTIONS_TOKEN", "").strip() or fallback_token
 
 
 def generate_one(wid: str, span: int, theme_id: str, mode: str, args: argparse.Namespace, cache: dict) -> str:
-    token = os.environ.get("GITHUB_TOKEN", "")
+    token = resolve_github_api_token(os.environ.get("GITHUB_TOKEN", ""))
+    contribution_token = token
     animated = not args.static
     if wid == "github-stats":
         if "stats" not in cache:
@@ -1690,15 +2000,11 @@ def generate_one(wid: str, span: int, theme_id: str, mode: str, args: argparse.N
         return render_spotify_recent_svg(cache["spotify"], theme_id, mode, span, args.accent, animated)
     if wid == "contribution-snake":
         if "snake" not in cache:
-            cache["snake"] = fetch_contribution_snake(args.username, token, args.demo)
+            cache["snake"] = fetch_contribution_snake(args.username, contribution_token, args.demo)
         return render_contribution_snake_svg(cache["snake"], theme_id, mode, span, args.accent, animated)
-    if wid == "contrib-skyline":
-        if "snake" not in cache:
-            cache["snake"] = fetch_contribution_snake(args.username, token, args.demo)
-        return render_contrib_skyline_svg(cache["snake"], theme_id, mode, span, args.accent, animated)
     if wid == "commit-streak":
         if "snake" not in cache:
-            cache["snake"] = fetch_contribution_snake(args.username, token, args.demo)
+            cache["snake"] = fetch_contribution_snake(args.username, contribution_token, args.demo)
         if "streak" not in cache:
             cache["streak"] = compute_streak_stats(cache["snake"])
         return render_commit_streak_svg(cache["streak"], theme_id, mode, span, args.accent, animated)
@@ -1710,11 +2016,11 @@ def generate_one(wid: str, span: int, theme_id: str, mode: str, args: argparse.N
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Generate GitSkins live auto-updating SVG widgets.")
+    parser = argparse.ArgumentParser(description="Generate soulz3r live auto-updating SVG widgets.")
     parser.add_argument("--username", default=os.environ.get("GITHUB_REPOSITORY_OWNER", ""))
     parser.add_argument("--theme", default="swiss-bauhaus-pixel", choices=list(THEME_TOKENS.keys()))
     parser.add_argument("--widgets", default="github-stats:2,coding-rhythm:2,rss-feed:3,live-weather:1")
-    parser.add_argument("--city", default="Shanghai")
+    parser.add_argument("--city", default="Dhaka")
     parser.add_argument("--unit", default="C", choices=["C", "F"])
     parser.add_argument("--tz-offset", type=int, default=8)
     parser.add_argument("--rss-url", default="")
@@ -1735,7 +2041,6 @@ def main() -> None:
             ("wakatime-weekly", 2),
             ("spotify-recent", 2),
             ("contribution-snake", 4),
-            ("contrib-skyline", 4),
             ("commit-streak", 2),
             ("recent-activity", 2),
         ]
@@ -1745,8 +2050,14 @@ def main() -> None:
             for wid, span in specs:
                 for mode in ("light", "dark"):
                     svg = generate_one(wid, span, tid, mode, args, cache)
-                    ET.fromstring(svg)
+                    try:
+                        ET.fromstring(svg)
+                    except ET.ParseError as exc:
+                        bad_line = svg.splitlines()[exc.position[0] - 1] if exc.position else "<unknown line>"
+                        raise RuntimeError(f"Invalid widget SVG: widget={wid}, theme={tid}, mode={mode}: {exc}; line={bad_line!r}") from exc
                     count += 1
+        validate_streak_date_handling()
+        print("[live-widgets] Contribution streak date handling passed.")
         print(f"[live-widgets] Validated {count} strict XML SVGs across {len(THEME_TOKENS)} themes.")
         return
 

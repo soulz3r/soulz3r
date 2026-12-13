@@ -1,13 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="417" height="194" viewBox="0 0 417 194" role="img" aria-label="gitskins">
+<svg xmlns="http://www.w3.org/2000/svg" width="417" height="194" viewBox="0 0 417 194" role="img" aria-label="dotfiles: Shell, 0 stars, 0 forks, pushed 1d ago. Platform-aware shell and terminal configuration. Arch, FreeBSD and Termux, with a modular installer.">
+  <title>[3] dotfiles · live repository metadata</title>
   <rect x="0.5" y="0.5" width="416" height="193" fill="#FCFBF7" stroke="#C5BFAF" stroke-width="1"/>
   <rect x="1" y="1" width="415" height="26" fill="#EAE5D8"/>
   <line x1="1" y1="27.5" x2="416" y2="27.5" stroke="#C5BFAF" stroke-width="1"/>
   <circle cx="14" cy="14" r="3" fill="#1D5FD6"/>
-  <text x="24" y="17.5" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="10.5" font-weight="700" fill="#182026">[3] gitskins</text>
-  <text x="403" y="17.5" text-anchor="end" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="9.5" fill="#6E7B85">TypeScript</text>
-  <text x="16" y="54" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="10.5" fill="#1D5FD6">&gt; gitskins.blessc.com</text>
-  <text x="16" y="82" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="11.5" fill="#44515C">Curated Light &amp; Dark GitHub Profile SVG themes and</text>
-  <text x="16" y="102" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="11.5" fill="#44515C">DIY widgets for AI agents.</text>
+  <text x="24" y="17.5" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="10.5" font-weight="700" fill="#182026">[3] dotfiles</text>
+  <text x="403" y="17.5" text-anchor="end" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="9.5" fill="#6E7B85">Shell</text>
+  <text x="16" y="54" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="10.5" fill="#1D5FD6">&gt; https://github.com/soulz3r/dotfiles/tree/beta</text>
+  <text x="16" y="82" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="11.5" fill="#44515C">Platform-aware shell and terminal configuration.</text>
+  <text x="16" y="102" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="11.5" fill="#44515C">Arch, FreeBSD and Termux, with a modular installer.</text>
   <line x1="14" y1="146" x2="403" y2="146" stroke="#DDD8CA" stroke-width="1"/>
-  <text x="16" y="170" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="10" fill="#6E7B85">TypeScript · ★ 15 · Forks 2 · MIT</text>
+  <text x="16" y="170" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="9.5" fill="#6E7B85">STARS 0  ·  FORKS 0  ·  beta  ·  PUSHED 1d AGO</text>
 </svg>
