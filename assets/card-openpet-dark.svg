@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="417" height="194" viewBox="0 0 417 194" role="img" aria-label="yap.nvim: Lua, 1 star, 0 forks, pushed 8h ago. Build, run, test and clean C/C++ projects in Neovim. CMake, Meson, Make, Ninja and test-suite support.">
+<svg xmlns="http://www.w3.org/2000/svg" width="417" height="194" viewBox="0 0 417 194" role="img" aria-label="yap.nvim: Lua, 1 star, 0 forks, pushed 14h ago. Build, run, test and clean C/C++ projects in Neovim. CMake, Meson, Make, Ninja and test-suite support.">
   <title>[2] yap.nvim · live repository metadata</title>
   <rect x="0.5" y="0.5" width="416" height="193" fill="#0E151A" stroke="#22313D" stroke-width="1"/>
   <rect x="1" y="1" width="415" height="26" fill="#11181E"/>
@@ -10,5 +10,5 @@
   <text x="16" y="82" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="11.5" fill="#A8BDC9">Build, run, test and clean C/C++ projects in Neovim.</text>
   <text x="16" y="102" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="11.5" fill="#A8BDC9">CMake, Meson, Make, Ninja and test-suite support.</text>
   <line x1="14" y1="146" x2="403" y2="146" stroke="#19242D" stroke-width="1"/>
-  <text x="16" y="170" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="9.5" fill="#647B8A">STARS 1  ·  FORKS 0  ·  main  ·  PUSHED 8h AGO</text>
+  <text x="16" y="170" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="9.5" fill="#647B8A">STARS 1  ·  FORKS 0  ·  main  ·  PUSHED 14h AGO</text>
 </svg>
