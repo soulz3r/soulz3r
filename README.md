@@ -1,90 +1,71 @@
-<!--
-  MINMAX / PHOSPHOR
-  A small terminal-shaped corner of the internet.
--->
-
 <div align="center">
-
-<pre>
-╭────────────────────────────────────────────────────────────────────╮
-│                                                                    │
-│   ███╗   ███╗██╗███╗   ██╗███╗   ███╗ █████╗ ██╗  ██╗             │
-│   ████╗ ████║██║████╗  ██║████╗ ████║██╔══██╗╚██╗██╔╝             │
-│   ██╔████╔██║██║██╔██╗ ██║██╔████╔██║███████║ ╚███╔╝              │
-│   ██║╚██╔╝██║██║██║╚██╗██║██║╚██╔╝██║██╔══██║ ██╔██╗              │
-│   ██║ ╚═╝ ██║██║██║ ╚████║██║ ╚═╝ ██║██║  ██║██╔╝ ██╗             │
-│   ╚═╝     ╚═╝╚═╝╚═╝  ╚═══╝╚═╝     ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝             │
-│                                                                    │
-│   PHOSPHOR SESSION  /  USER: soulz3r  /  STATUS: tinkering         │
-│   graphite outside. phosphor inside.                               │
-│                                                                    │
-╰────────────────────────────────────────────────────────────────────╯
-</pre>
-
-<sup>not a company, not a product, just my corner of the terminal.</sup>
-
+  <h1>soulz3r</h1>
+  <p><code>build → understand → refine → repeat</code></p>
+  <p><sub>A little corner for projects, experiments, and unfinished ideas.</sub></p>
 </div>
 
-### `$ whoami`
+---
 
-I like building things to understand how they work.
+### The short version
 
-C is the language I keep coming back to. I like making small programs, especially terminal tools, and getting the details right. Sometimes that means writing the tool. Sometimes it means spending an unreasonable amount of time deciding how its prompt should look.
+Most things I build start with a question: **how does this work, and can I make it work the way I want?**
 
-Most of my setup revolves around **Neovim**, **FreeBSD**, the shell, and keyboard-driven workflows. Lately, Android has become another place to experiment, mostly with keyboards and bringing Neovim to a phone.
+I keep coming back to C and terminal tools, but the part I enjoy isn't just getting the code to run. It's shaping how things behave: how a key repeats, how an animation moves, how an interface responds, and how a tool gets out of the way.
 
-### `$ ls ~/interests`
+That curiosity takes me between C, Neovim, FreeBSD, and Android. Not a career roadmap. Just different things I find interesting enough to build.
 
-```text
-C                 small programs, terminal tools, learning by building
-Neovim            configs, plugins, editing workflows
-FreeBSD           desktop, shell, tinkering
-Android           keyboards, embedded Neovim, experiments
-MinMax            phosphor greens, graphite surfaces, tiny details
-```
+### Things on the workbench
 
-### `$ tree ~/projects`
+**Tools and editor experiments**
 
-| Project | What it is |
-|:--|:--|
-| [minmax.nvim](https://github.com/soulz3r/minmax.nvim) | A terminal-inspired Neovim colorscheme. Phosphor is home. |
-| [yap](https://github.com/soulz3r/yap) | A little C utility for creating project layouts. |
-| [yap.nvim](https://github.com/soulz3r/yap.nvim) | Neovim tools for C and C++ project workflows. |
-| [cvim](https://github.com/soulz3r/cvim) | My Neovim configuration. |
-| [nvim-android](https://github.com/soulz3r/nvim-android) | Neovim running inside an Android app. |
-| [SoulKeys](https://github.com/soulz3r/soulkeys) | An Android keyboard project with custom layouts and editing controls. |
+- [minmax.nvim](https://github.com/soulz3r/minmax.nvim) — A terminal-inspired Neovim colorscheme, built around the Phosphor palette.
+- [yap](https://github.com/soulz3r/yap) — A small C utility for creating project layouts.
+- [yap.nvim](https://github.com/soulz3r/yap.nvim) — C and C++ project workflows inside Neovim.
+- [cvim](https://github.com/soulz3r/cvim) — My Neovim configuration.
 
-### `$ cat /proc/known_issues`
+**Android experiments**
 
-- **Scope creep:** starts with "just a small C tool"; ends up designing a command system.
-- **Pixel accuracy:** can notice a one-pixel alignment problem from across the room. Cannot explain why this is urgent.
-- **Keyboard brain:** will add a shortcut for something, then forget the shortcut.
-- **Release schedule:** says "almost ready" with the confidence of a program that has not been compiled yet.
+- [SoulKeys](https://github.com/soulz3r/soulkeys) — An Android keyboard with custom layouts and editing controls.
+- [nvim-android](https://github.com/soulz3r/nvim-android) — Bringing embedded Neovim to Android.
 
-### `$ cat ~/.config/minmax/phosphor`
+### Things I keep chasing
 
-The palette behind this little corner. The green lines are the Phosphor signature:
+- Software that behaves predictably.
+- Controls that do exactly what they say.
+- Interfaces where the little interactions feel right.
+- Tools that solve a problem without becoming the problem.
+
+### A known issue
+
+<details>
+<summary><strong>One last adjustment™</strong></summary>
+
+A typical development session:
+
+1. The feature works.
+2. Something feels slightly off.
+3. That something gets its own investigation.
+4. The investigation becomes an improvement.
+5. The improvement needs testing.
+6. Somehow, we are discussing the original feature again.
+
+**Current status:** the definition of "finished" is still being negotiated.
+
+</details>
+
+### A little colour
+
+This page borrows its visual language from [minmax.nvim](https://github.com/soulz3r/minmax.nvim), especially its Phosphor variant.
 
 ```diff
-+ signature  #B8E49B
-+ highlight  #D7E9C3
-+ active     #91DF79
++ PHOSPHOR    #B8E49B
++ BRIGHT      #D7E9C3
++ ACTIVE      #91DF79
 ```
 
 ```ini
-[base]
 background = #151822
-surface    = #22283A
-selection  = #3A4057
-border     = #414458
 foreground = #C6CAD8
-
-[phosphor]
-signature  = #B8E49B
-bright     = #D7E9C3
-mid        = #91DF79
-
-[spectrum]
 cyan       = #83D9D0
 blue       = #8DBCF0
 violet     = #BDA7F2
@@ -93,10 +74,9 @@ amber      = #F2AD72
 yellow     = #E8D58E
 ```
 
-### `$ tail -n 1 /var/log/soulz3r.log`
+---
 
-```text
-still learning. still tinkering. probably changing the colors again.
-```
-
-<sub>Be kind, file bugs, steal ideas, and have fun building things.</sub>
+<div align="center">
+  <sub>I'd rather let the things I make do the talking.</sub><br>
+  <sub>Some are finished. Some are still arguing with me.</sub>
+</div>
