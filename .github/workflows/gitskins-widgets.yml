@@ -8,6 +8,8 @@ on:
     paths:
       - "README.md"
       - "scripts/generate_project_cards.py"
+      - "scripts/check_profile.py"
+      - "tests/test_profile_generators.py"
       - ".github/workflows/gitskins-widgets.yml"
 
 permissions:
