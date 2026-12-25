@@ -1,50 +1,20 @@
-<!-- Personal profile: projects and experiments, without public activity metrics. -->
+# soulz3r
 
-<p>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/bento-top-r1-dark.svg">
-    <img src="./assets/bento-top-r1-light.svg" alt="soulz3r profile" width="100%">
-  </picture>
-</p>
+I like building things to understand how they work.
 
-<p>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/hero-dark.svg">
-    <img src="./assets/hero-light.svg" alt="A short introduction and topics of interest" width="100%">
-  </picture>
-</p>
+C is the language I keep coming back to. I'm learning it by making small programs, especially terminal tools. I enjoy getting close to the details and making things behave exactly how I want.
 
-<p align="center">
-  I spend time with C, terminal tools, Neovim, and Android projects. This page is a collection of personal projects and experiments; each repository README has the details and current status.
-</p>
+Outside of that, I'm usually tweaking Neovim, my shell, or my FreeBSD setup. I like keyboard-driven workflows and small tools that stay out of the way. That tinkering is where [minmax.nvim](https://github.com/soulz3r/minmax.nvim) came from.
 
-<p>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/bento-under-hero-r1-dark.svg">
-    <img src="./assets/bento-under-hero-r1-light.svg" alt="Topics that appear in these repositories" width="100%">
-  </picture>
-</p>
+I've also been exploring Android development through [SoulKeys](https://github.com/soulz3r/soulkeys) and [nvim-android](https://github.com/soulz3r/nvim-android).
 
-<p>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/sec-work-dark.svg">
-    <img src="./assets/sec-work-light.svg" alt="Projects and experiments" width="100%">
-  </picture>
-</p>
+## Things I've been working on
 
-<p align="center">
-  <a href="https://github.com/soulz3r/cvim"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/card-cvim-dark.svg"><img src="./assets/card-cvim-light.svg" alt="cvim: Neovim configuration for Windows, WSL and Linux, with C tooling and project settings." width="48%"></picture></a> <a href="https://github.com/soulz3r/yap"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/card-yap-dark.svg"><img src="./assets/card-yap-light.svg" alt="yap: A C utility for creating starter project layouts. Some commands are still placeholders." width="48%"></picture></a>
-</p>
-<p align="center">
-  <a href="https://github.com/soulz3r/yap.nvim"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/card-yap-nvim-dark.svg"><img src="./assets/card-yap-nvim-light.svg" alt="yap.nvim: Neovim plugin for C and C++ project workflows. Build, run, test and clean projects." width="48%"></picture></a> <a href="https://github.com/soulz3r/minmax.nvim"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/card-minmax-dark.svg"><img src="./assets/card-minmax-light.svg" alt="minmax.nvim: Terminal-inspired colour palettes for Neovim, with phosphor, mono, amber and oxide variants." width="48%"></picture></a>
-</p>
-<p align="center">
-  <a href="https://github.com/soulz3r/nvim-android"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/card-nvim-android-dark.svg"><img src="./assets/card-nvim-android-light.svg" alt="nvim-android: Android host for embedded Neovim 0.13, using MessagePack-RPC to draw the editor." width="48%"></picture></a> <a href="https://github.com/soulz3r/soulkeys"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/card-soulkeys-dark.svg"><img src="./assets/card-soulkeys-light.svg" alt="soulkeys: Android keyboard with a six-row layout, an Fn layer and editing shortcuts." width="48%"></picture></a>
-</p>
+- [minmax.nvim](https://github.com/soulz3r/minmax.nvim) — A terminal-inspired colour scheme built around a phosphor palette.
+- [yap](https://github.com/soulz3r/yap) — A small C utility for creating project layouts.
+- [yap.nvim](https://github.com/soulz3r/yap.nvim) — A Neovim plugin for C and C++ project workflows.
+- [cvim](https://github.com/soulz3r/cvim) — My Neovim configuration.
+- [nvim-android](https://github.com/soulz3r/nvim-android) — An Android host for embedded Neovim.
+- [SoulKeys](https://github.com/soulz3r/soulkeys) — An Android keyboard project with custom layouts and editing controls.
 
-<p>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/bento-bottom-r4-dark.svg">
-    <img src="./assets/bento-bottom-r4-light.svg" alt="A thank-you note" width="100%">
-  </picture>
-</p>
+Not everything here is finished. Some things are experiments, some are ongoing, and I'm learning as I go.
