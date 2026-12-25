@@ -175,33 +175,62 @@ class GeneratorValidationTests(unittest.TestCase):
         self.assertIn("06 FEATURED REPOS", cards.render_section_header("dark"))
         self.assertIn("06 FEATURED REPOS", cards.render_section_header("light"))
 
-    def test_private_featured_repository_metadata_is_allowed(self) -> None:
+    def test_private_featured_repository_uses_metadata_fallback_on_404(self) -> None:
         private_project = {
             "repo": "dotfiles",
             "asset": "card-gitskins",
             "title": "[3] dotfiles",
             "url": "https://github.com/soulz3r/dotfiles/tree/beta",
-            "description": ("Private project description.", "Only public card metadata is rendered."),
+            "description": ("Private project description.", "Only repository metadata is rendered."),
             "accent": {"dark": "#60A5FA", "light": "#1D5FD6"},
             "branch": "beta",
-        }
-        private_metadata = {
-            "full_name": "soulz3r/dotfiles",
-            "private": True,
-            "archived": False,
-            "pushed_at": "2026-12-23T15:51:28Z",
-            "language": "Shell",
-            "stargazers_count": 0,
-            "forks_count": 0,
-            "default_branch": "main",
+            "metadata_fallback": {
+                "full_name": "soulz3r/dotfiles",
+                "private": True,
+                "archived": False,
+                "language": "Shell",
+                "stars": 0,
+                "forks": 0,
+                "branch": "beta",
+                "pushed_at": "2026-12-23T15:51:28Z",
+            },
         }
         with (
             patch.object(cards, "PROJECTS", (private_project,)),
-            patch.object(cards, "http_get_json", return_value=private_metadata),
+            patch.object(
+                cards,
+                "http_get_json",
+                side_effect=RuntimeError("GitHub returned HTTP 404 for private repository"),
+            ),
+            patch("builtins.print") as printed,
         ):
             result = cards.fetch_project_metadata("soulz3r", "test-token")
         self.assertEqual(result["dotfiles"]["language"], "Shell")
+        self.assertEqual(result["dotfiles"]["stars"], 0)
+        self.assertEqual(result["dotfiles"]["forks"], 0)
         self.assertEqual(result["dotfiles"]["branch"], "beta")
+        diagnostic = " ".join(str(call.args[0]) for call in printed.call_args_list if call.args)
+        self.assertIn("metadata fallback", diagnostic)
+
+    def test_private_fallback_does_not_hide_non_404_errors(self) -> None:
+        private_project = {
+            "repo": "dotfiles",
+            "asset": "card-gitskins",
+            "title": "[3] dotfiles",
+            "url": "https://github.com/soulz3r/dotfiles/tree/beta",
+            "description": ("Private project description.", "Only repository metadata is rendered."),
+            "accent": {"dark": "#60A5FA", "light": "#1D5FD6"},
+            "branch": "beta",
+            "metadata_fallback": {"full_name": "soulz3r/dotfiles", "private": True, "archived": False,
+                "language": "Shell", "stars": 0, "forks": 0, "branch": "beta",
+                "pushed_at": "2026-12-23T15:51:28Z"},
+        }
+        with (
+            patch.object(cards, "PROJECTS", (private_project,)),
+            patch.object(cards, "http_get_json", side_effect=RuntimeError("GitHub returned HTTP 403")),
+            self.assertRaisesRegex(RuntimeError, "HTTP 403"),
+        ):
+            cards.fetch_project_metadata("soulz3r", "test-token")
 
     def test_optional_widgets_never_substitute_demo_values_for_missing_live_data(self) -> None:
         rss_missing = live.fetch_rss_feed("", False)

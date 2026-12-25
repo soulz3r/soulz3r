@@ -45,6 +45,16 @@ PROJECTS = (
         "title": "[3] dotfiles",
         "url": "https://github.com/soulz3r/dotfiles/tree/beta",
         "branch": "beta",
+        "metadata_fallback": {
+            "full_name": "soulz3r/dotfiles",
+            "private": True,
+            "archived": False,
+            "language": "Shell",
+            "stars": 0,
+            "forks": 0,
+            "branch": "beta",
+            "pushed_at": "2026-12-23T15:51:28Z",
+        },
         "description": (
             "Platform-aware shell and terminal configuration.",
             "Arch, FreeBSD and Termux, with a modular installer.",
@@ -151,10 +161,23 @@ def fetch_project_metadata(username: str, token: str) -> dict[str, dict[str, obj
     result: dict[str, dict[str, object]] = {}
     for project in PROJECTS:
         repo_name = f"{username}/{project['repo']}"
-        data = http_get_json(
-            f"https://api.github.com/repos/{quote(username)}/{quote(str(project['repo']))}",
-            token,
-        )
+        url = f"https://api.github.com/repos/{quote(username)}/{quote(str(project['repo']))}"
+        try:
+            data = http_get_json(url, token)
+        except RuntimeError as exc:
+            fallback = project.get("metadata_fallback")
+            if not isinstance(fallback, dict) or not str(exc).startswith("GitHub returned HTTP 404"):
+                raise
+            data = {
+                **fallback,
+                "stargazers_count": fallback.get("stars", 0),
+                "forks_count": fallback.get("forks", 0),
+            }
+            print(
+                f"[project-cards] INFO: {repo_name} is not readable by the workflow token; "
+                "using its explicit metadata fallback.",
+                file=sys.stderr,
+            )
         if not isinstance(data, dict):
             raise RuntimeError(f"Unexpected repository response for {repo_name}.")
         if data.get("archived"):
