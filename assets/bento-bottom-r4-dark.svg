@@ -1,27 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="846" height="122" viewBox="0 0 846 122" role="img" aria-label="The quick fix has a config file now.">
-  <title>$man soulz3r</title>
-  <defs>
-    <pattern id="scan-quote-crt-terminal-dark-c4-zip-bottom-r3-d-0-quote-banner-bctg8" width="4" height="4" patternUnits="userSpaceOnUse">
-      <line x1="0" y1="0" x2="4" y2="0" stroke="#FFFFFF" stroke-opacity="0.045" stroke-width="1"/>
-    </pattern>
-  </defs>
-  <style>
-    @keyframes blink_quote-crt-terminal-dark-c4-zip-bottom-r3-d-0-quote-banner-bctg8 { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.15; } }
-    .cur-quote-crt-terminal-dark-c4-zip-bottom-r3-d-0-quote-banner-bctg8 { animation: blink_quote-crt-terminal-dark-c4-zip-bottom-r3-d-0-quote-banner-bctg8 1.4s steps(1, end) infinite; }
-    @media (prefers-reduced-motion: reduce) { .cur-quote-crt-terminal-dark-c4-zip-bottom-r3-d-0-quote-banner-bctg8 { animation: none !important; } }
-  </style>
-  
-  <rect x="0.5" y="0.5" width="845" height="121" fill="#0A0F12" stroke="#22313D" stroke-width="1"/>
-  <rect x="1" y="1" width="844" height="24" fill="#11181E"/>
-  <line x1="1" y1="25.5" x2="845" y2="25.5" stroke="#22313D" stroke-width="1"/>
-  <circle cx="14" cy="13" r="3.2" fill="#FBBF24"/>
-  <circle cx="25" cy="13" r="3.2" fill="#38BDF8"/>
-  <circle cx="36" cy="13" r="3.2" fill="#34D399"/>
-  <text x="49" y="16.5" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="10" font-weight="700" fill="#E6F1F5">[$man soulz3r]</text>
-  <text x="832" y="16.5" text-anchor="end" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="9.5" fill="#647B8A">$ fortune --short</text>
-  <rect x="1" y="26" width="844" height="95" fill="url(#scan-quote-crt-terminal-dark-c4-zip-bottom-r3-d-0-quote-banner-bctg8)"/>
-  <rect x="16" y="45" width="4" height="59" fill="#34D399"/>
-  <text x="34" y="70" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="15" font-weight="700" fill="#E6F1F5">The quick fix has a config file now.</text>
-  <rect class="cur-quote-crt-terminal-dark-c4-zip-bottom-r3-d-0-quote-banner-bctg8" x="671" y="58" width="8" height="14" fill="#34D399"/>
-  <text x="34" y="103" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="10" letter-spacing="0.6" fill="#647B8A">— ~/.config</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="846" height="78" viewBox="0 0 846 78" role="img" aria-label="Thanks for taking a look">
+  <rect x="0.5" y="0.5" width="845" height="77" fill="#161F19" stroke="#2B3B2F" stroke-width="1"/>
+  <text x="18" y="31" font-family='"Maple Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="10.5" fill="#B8E49B">$ echo "thanks for taking a look"</text>
+  <text x="18" y="54" font-family='"Maple Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="11" fill="#B3C2AE">thanks for stopping by.</text>
 </svg>

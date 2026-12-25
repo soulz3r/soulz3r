@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="190" height="30" viewBox="0 0 190 30" role="img" aria-label="cvim · C-focused Neovim">
-  <rect x="0.5" y="0.5" width="189" height="29" fill="#34D399" stroke="#22313D" stroke-width="1"/>
-  <rect x="10" y="12" width="5" height="5" fill="#071412" shape-rendering="crispEdges"/>
-  <text x="21" y="19" font-family='"JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace' font-size="11" font-weight="700" fill="#071412">cvim · C-focused Neovim</text>
-</svg>

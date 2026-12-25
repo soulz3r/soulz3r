@@ -1,30 +1,28 @@
-name: Refresh soulz3r Profile Data
+name: Check and Render Profile
 
 on:
-  schedule:
-    - cron: "1-56/5 * * * *"
   workflow_dispatch:
   push:
     branches:
       - main
-    paths-ignore:
-      - "assets/live-*.svg"
-      - "assets/card-*.svg"
-      - "assets/sec-work-*.svg"
+    paths:
+      - "README.md"
+      - "scripts/generate_project_cards.py"
+      - ".github/workflows/gitskins-widgets.yml"
 
 permissions:
   contents: write
 
 concurrency:
-  group: live-profile-refresh
+  group: profile-card-render
   cancel-in-progress: false
 
 jobs:
-  refresh:
+  profile:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Check out latest main
+      - name: Check out main
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
@@ -34,39 +32,22 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Validate widget templates
+      - name: Validate profile and SVGs
         run: |
           python -m compileall -q scripts tests
           python scripts/check_profile.py
           python -m unittest discover -s tests -v
-          python scripts/generate_live_widgets.py --check-all
           python scripts/generate_project_cards.py --check
 
-      - name: Generate live GitHub panels
-        env:
-          GITHUB_TOKEN: ${{ secrets.CONTRIBUTIONS_TOKEN }}
-          PROFILE_GITHUB_TOKEN: ${{ secrets.CONTRIBUTIONS_TOKEN }}
-          CONTRIBUTIONS_TOKEN: ${{ secrets.CONTRIBUTIONS_TOKEN }}
-        run: |
-          python scripts/generate_live_widgets.py \
-            --username "soulz3r" \
-            --theme "crt-terminal" \
-            --widgets "github-stats:2,coding-rhythm:2,recent-activity:2,commit-streak:2" \
-            --tz-offset "6" \
-            --out-dir "assets"
+      - name: Render project cards
+        run: python scripts/generate_project_cards.py --out-dir assets
 
-      - name: Generate featured repository cards
-        env:
-          GITHUB_TOKEN: ${{ secrets.CONTRIBUTIONS_TOKEN }}
-          CONTRIBUTIONS_TOKEN: ${{ secrets.CONTRIBUTIONS_TOKEN }}
-        run: python scripts/generate_project_cards.py --username "soulz3r" --out-dir "assets"
-
-      - name: Commit refreshed panels
+      - name: Commit generated cards
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/live-*.svg assets/card-*.svg assets/sec-work-*.svg
+          git add assets/card-*.svg assets/sec-work-*.svg
           if ! git diff --cached --quiet; then
-            git commit -m "chore: refresh live GitHub panels"
+            git commit -m "chore(profile): render project cards"
             git push
           fi
