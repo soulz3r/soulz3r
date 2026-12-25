@@ -63,7 +63,13 @@ MinMax            phosphor greens, graphite surfaces, tiny details
 
 ### `$ cat ~/.config/minmax/phosphor`
 
-The palette behind this little corner:
+The palette behind this little corner. The green lines are the Phosphor signature:
+
+```diff
++ signature  #B8E49B
++ highlight  #D7E9C3
++ active     #91DF79
+```
 
 ```ini
 [base]
