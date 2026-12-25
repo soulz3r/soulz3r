@@ -2,10 +2,14 @@
 """Offline integrity checks for the profile README and its SVG assets."""
 from __future__ import annotations
 import re
+import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from generate_project_cards import PROJECTS
+
 ASSETS = ROOT / "assets"
 SVG_NS = "{http://www.w3.org/2000/svg}"
 
@@ -41,6 +45,21 @@ def main() -> None:
     refs = set(re.findall(r'(?:srcset|src)="(\./assets/[^"]+)"', readme))
     if not refs:
         fail("README has no local SVG references.")
+
+    card_references = re.findall(
+        r'(?:srcset|src)="(\./assets/card-[^"]+\.svg)"', readme
+    )
+    expected_card_references = {
+        f"./assets/{project['asset']}-{theme}.svg"
+        for project in PROJECTS
+        for theme in ("dark", "light")
+    }
+    if len(card_references) != len(expected_card_references) or set(card_references) != expected_card_references:
+        fail("README featured-project card references do not match the project registry.")
+    for project in PROJECTS:
+        if f'href="{project["url"]}"' not in readme:
+            fail(f"README is missing the featured project link: {project['repo']}")
+
     for reference in sorted(refs):
         path = ROOT / reference.removeprefix("./")
         if not path.is_file():
@@ -82,8 +101,12 @@ def main() -> None:
         for line in uses:
             if not re.search(r"uses:\s*[^@\s]+@[0-9a-f]{40}\b", line):
                 fail(f"{filename} has an action not pinned to a full SHA: {line}")
-        if '"assets/live-*.svg"' not in workflow or '"assets/card-*.svg"' not in workflow:
-            fail(f"{filename} must ignore generated live and card SVG commits.")
+        if (
+            '"assets/live-*.svg"' not in workflow
+            or '"assets/card-*.svg"' not in workflow
+            or '"assets/sec-work-*.svg"' not in workflow
+        ):
+            fail(f"{filename} must ignore generated live, card and section-header SVG commits.")
         if filename.endswith("gitskins-widgets.yml"):
             api_read_token_lines = re.findall(
                 r"^\s+GITHUB_TOKEN:\s+\$\{\{ secrets\.CONTRIBUTIONS_TOKEN \}\}\s*$",

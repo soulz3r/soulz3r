@@ -57,8 +57,30 @@ PROJECTS = (
         "title": "[4] minmax.nvim",
         "url": "https://github.com/soulz3r/minmax.nvim",
         "description": (
-            "Four minimal Neovim palettes with matching terminal ports.",
+            "Four Neovim palettes with matching terminal ports.",
             "Phosphor, mono, amber and oxide variants.",
+        ),
+        "accent": {"dark": "#FBBF24", "light": "#B45309"},
+    },
+    {
+        "repo": "nvim-android",
+        "asset": "card-neovim-android",
+        "title": "[5] nvim-android",
+        "url": "https://github.com/soulz3r/nvim-android",
+        "description": (
+            "Native Android host for embedded Neovim 0.13.",
+            "MessagePack-RPC UI, Android IME and file access.",
+        ),
+        "accent": {"dark": "#A78BFA", "light": "#6D28D9"},
+    },
+    {
+        "repo": "soulkeys",
+        "asset": "card-soulkeys",
+        "title": "[6] SoulKeys",
+        "url": "https://github.com/soulz3r/soulkeys",
+        "description": (
+            "Compact Android keyboard for terminal and power users.",
+            "Six-row layout, Fn layer and Readline-style editing.",
         ),
         "accent": {"dark": "#FBBF24", "light": "#B45309"},
     },
@@ -135,11 +157,22 @@ def fetch_project_metadata(username: str, token: str) -> dict[str, dict[str, obj
         )
         if not isinstance(data, dict):
             raise RuntimeError(f"Unexpected repository response for {repo_name}.")
-        if data.get("private") or data.get("archived"):
-            raise RuntimeError(f"Featured repository is private or archived: {repo_name}")
+        if data.get("archived"):
+            raise RuntimeError(f"Featured repository is archived: {repo_name}")
+        if data.get("private"):
+            print(
+                f"[project-cards] INFO: {repo_name} is intentionally featured while private; "
+                "only repository metadata is rendered.",
+                file=sys.stderr,
+            )
         pushed_at = str(data.get("pushed_at") or "")
         if not pushed_at:
             raise RuntimeError(f"GitHub did not return pushed_at for {repo_name}.")
+        full_name = str(data.get("full_name") or repo_name)
+        if full_name.casefold() != repo_name.casefold():
+            raise RuntimeError(
+                f"GitHub returned {full_name!r} while fetching {repo_name}."
+            )
         result[str(project["repo"])] = {
             "language": str(data.get("language") or "Other"),
             "stars": int(data.get("stargazers_count") or 0),
@@ -186,11 +219,34 @@ def render_card(project: dict[str, object], metadata: dict[str, object], mode: s
 </svg>"""
 
 
+def render_section_header(mode: str) -> str:
+    if mode not in THEMES:
+        raise ValueError(f"Unknown theme: {mode}")
+    theme = THEMES[mode]
+    count = len(PROJECTS)
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="846" height="36" viewBox="0 0 846 36" role="img" aria-label="SELECTED REPOSITORIES">
+  <rect x="0.5" y="0.5" width="845" height="35" fill="{theme['header']}" stroke="{theme['border']}" stroke-width="1"/>
+  <text x="14" y="22" font-family='{FONT}' font-size="11.5" font-weight="700" fill="{theme['dot']}">[01]</text>
+  <text x="74" y="22" font-family='{FONT}' font-size="11.5" font-weight="700" fill="{theme['ink']}">SELECTED REPOSITORIES</text>
+  <text x="832" y="22" text-anchor="end" font-family='{FONT}' font-size="10" fill="{theme['muted']}">{count:02d} FEATURED REPOS</text>
+</svg>"""
+
+
 def validate_cards() -> int:
+    repos = [str(project["repo"]) for project in PROJECTS]
+    assets = [str(project["asset"]) for project in PROJECTS]
+    urls = [str(project["url"]) for project in PROJECTS]
+    if len(set(repos)) != len(repos) or len(set(assets)) != len(assets) or len(set(urls)) != len(urls):
+        raise RuntimeError("Featured repository names, asset names and URLs must be unique.")
+
     count = 0
     for project in PROJECTS:
+        if len(project["description"]) != 2:
+            raise RuntimeError(f"{project['repo']} must have exactly two description lines.")
+        if any(len(str(line)) > 56 for line in project["description"]):
+            raise RuntimeError(f"Description line is too long for the card: {project['repo']}")
         fixture = {
-            "language": str(project.get("language") or "Lua"),
+            "language": "Lua",
             "stars": 3,
             "forks": 1,
             "branch": str(project.get("branch") or "main"),
@@ -204,9 +260,18 @@ def validate_cards() -> int:
                 raise RuntimeError(f"Unexpected SVG canvas for {project['repo']} ({mode}).")
             if str(project["url"]) not in svg:
                 raise RuntimeError(f"Repository URL missing from {project['repo']} ({mode}).")
+            if not root.attrib.get("aria-label") or root.find("{http://www.w3.org/2000/svg}title") is None:
+                raise RuntimeError(f"Missing accessible title for {project['repo']} ({mode}).")
             count += 1
-    return count
 
+    for mode in ("light", "dark"):
+        header = render_section_header(mode)
+        root = ET.fromstring(header)
+        if root.attrib.get("viewBox") != "0 0 846 36":
+            raise RuntimeError(f"Unexpected section-header canvas ({mode}).")
+        if f"{len(PROJECTS):02d} FEATURED REPOS" not in header:
+            raise RuntimeError(f"Section-header count is incorrect ({mode}).")
+    return count
 
 def resolve_github_api_token(fallback_token: str = "") -> str:
     """Prefer the profile's personal token for GitHub metadata reads."""
@@ -221,7 +286,7 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.check:
-        print(f"[project-cards] Validated {validate_cards()} SVG project cards.")
+        print(f"[project-cards] Validated {validate_cards()} SVG project cards and both section headers.")
         return
     if not args.username:
         raise SystemExit("A GitHub username is required to generate live project cards.")
@@ -241,7 +306,17 @@ def main() -> None:
             ET.fromstring(svg)
             (out_dir / f"{project['asset']}-{mode}.svg").write_text(svg, encoding="utf-8")
             written += 1
-    print(f"[project-cards] Generated and XML-validated {written} live project cards.")
+
+    for mode in ("light", "dark"):
+        svg = render_section_header(mode)
+        ET.fromstring(svg)
+        (out_dir / f"sec-work-{mode}.svg").write_text(svg, encoding="utf-8")
+        written += 1
+
+    print(
+        f"[project-cards] Generated and XML-validated {written - 2} project cards "
+        "and 2 section headers."
+    )
 
 
 if __name__ == "__main__":

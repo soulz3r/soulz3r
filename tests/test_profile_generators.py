@@ -161,7 +161,47 @@ class GeneratorValidationTests(unittest.TestCase):
         live.validate_streak_date_handling()
 
     def test_project_cards(self) -> None:
-        self.assertEqual(cards.validate_cards(), 8)
+        self.assertEqual(cards.validate_cards(), 12)
+
+    def test_new_android_projects_are_in_the_featured_registry(self) -> None:
+        projects = {project["repo"]: project for project in cards.PROJECTS}
+        self.assertEqual(len(projects), 6)
+        self.assertEqual(projects["nvim-android"]["asset"], "card-neovim-android")
+        self.assertEqual(projects["soulkeys"]["asset"], "card-soulkeys")
+        self.assertIn("MessagePack-RPC", " ".join(projects["nvim-android"]["description"]))
+        self.assertIn("Readline-style", " ".join(projects["soulkeys"]["description"]))
+
+    def test_section_header_count_tracks_the_project_registry(self) -> None:
+        self.assertIn("06 FEATURED REPOS", cards.render_section_header("dark"))
+        self.assertIn("06 FEATURED REPOS", cards.render_section_header("light"))
+
+    def test_private_featured_repository_metadata_is_allowed(self) -> None:
+        private_project = {
+            "repo": "dotfiles",
+            "asset": "card-gitskins",
+            "title": "[3] dotfiles",
+            "url": "https://github.com/soulz3r/dotfiles/tree/beta",
+            "description": ("Private project description.", "Only public card metadata is rendered."),
+            "accent": {"dark": "#60A5FA", "light": "#1D5FD6"},
+            "branch": "beta",
+        }
+        private_metadata = {
+            "full_name": "soulz3r/dotfiles",
+            "private": True,
+            "archived": False,
+            "pushed_at": "2026-12-23T15:51:28Z",
+            "language": "Shell",
+            "stargazers_count": 0,
+            "forks_count": 0,
+            "default_branch": "main",
+        }
+        with (
+            patch.object(cards, "PROJECTS", (private_project,)),
+            patch.object(cards, "http_get_json", return_value=private_metadata),
+        ):
+            result = cards.fetch_project_metadata("soulz3r", "test-token")
+        self.assertEqual(result["dotfiles"]["language"], "Shell")
+        self.assertEqual(result["dotfiles"]["branch"], "beta")
 
     def test_optional_widgets_never_substitute_demo_values_for_missing_live_data(self) -> None:
         rss_missing = live.fetch_rss_feed("", False)

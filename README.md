@@ -52,6 +52,9 @@
 <p align="center">
   <a href="https://github.com/soulz3r/dotfiles/tree/beta"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/card-gitskins-dark.svg"><img src="./assets/card-gitskins-light.svg" alt="dotfiles: platform-aware shell and terminal configuration for Arch Linux, FreeBSD and Termux, with a modular installer." width="48%"></picture></a> <a href="https://github.com/soulz3r/minmax.nvim"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/card-virtual-dark.svg"><img src="./assets/card-virtual-light.svg" alt="minmax.nvim: four minimal Neovim palettes with matching WezTerm, Termux and fzf terminal ports." width="48%"></picture></a>
 </p>
+<p align="center">
+  <a href="https://github.com/soulz3r/nvim-android"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/card-neovim-android-dark.svg"><img src="./assets/card-neovim-android-light.svg" alt="Neovim Android: native Android host for embedded Neovim 0.13 with a MessagePack-RPC UI, Android IME and file access." width="48%"></picture></a> <a href="https://github.com/soulz3r/soulkeys"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/card-soulkeys-dark.svg"><img src="./assets/card-soulkeys-light.svg" alt="SoulKeys: compact Android keyboard for terminal and power users, with a six-row layout, Fn layer and Readline-style editing." width="48%"></picture></a>
+</p>
 
 <p>
   <picture>
