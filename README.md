@@ -1,71 +1,71 @@
 <div align="center">
   <h1>soulz3r</h1>
-  <p><code>build → understand → refine → repeat</code></p>
-  <p><sub>A little corner for projects, experiments, and unfinished ideas.</sub></p>
+  <p><code>currently making something, then making the something behave properly</code></p>
 </div>
 
 ---
 
-### The short version
+i have a habit of noticing one small thing that feels wrong and then refusing to leave it alone.
 
-Most things I build start with a question: **how does this work, and can I make it work the way I want?**
+a key should repeat when held. an animation should land right. a setting should open the page it says it opens. a terminal tool should do its job without making a whole ceremony out of it.
 
-I keep coming back to C and terminal tools, but the part I enjoy isn't just getting the code to run. It's shaping how things behave: how a key repeats, how an animation moves, how an interface responds, and how a tool gets out of the way.
+apparently this is enough to keep me busy.
 
-That curiosity takes me between C, Neovim, FreeBSD, and Android. Not a career roadmap. Just different things I find interesting enough to build.
+i spend a lot of time with **C**, terminals, Neovim, FreeBSD and Android. not because i've got some grand plan for them. i just keep finding things i want to understand, change, or build.
 
-### Things on the workbench
+## currently taking up space in my head
 
-**Tools and editor experiments**
+- making small tools in C. preferably tools that live in a terminal.
+- making Neovim feel like *my* editor, including the colours.
+- keyboards: layouts, modes, key behaviour, repeat, sounds, animations. yes, all of those are separate things.
+- getting the same MinMax Phosphor feeling across places that were never designed to share a theme.
+- figuring out how to make an idea work instead of settling for the first version that technically works.
 
-- [minmax.nvim](https://github.com/soulz3r/minmax.nvim) — A terminal-inspired Neovim colorscheme, built around the Phosphor palette.
-- [yap](https://github.com/soulz3r/yap) — A small C utility for creating project layouts.
-- [yap.nvim](https://github.com/soulz3r/yap.nvim) — C and C++ project workflows inside Neovim.
-- [cvim](https://github.com/soulz3r/cvim) — My Neovim configuration.
+## things i've made / keep poking at
 
-**Android experiments**
+- [SoulKeys](https://github.com/soulz3r/soulkeys) — an Android keyboard. It has more opinions about how typing should work than a keyboard probably needs.
+- [nvim-android](https://github.com/soulz3r/nvim-android) — an attempt to bring embedded Neovim to Android.
+- [minmax.nvim](https://github.com/soulz3r/minmax.nvim) — my terminal-ish colour world for Neovim.
+- [yap](https://github.com/soulz3r/yap) — a little C project-layout utility.
+- [yap.nvim](https://github.com/soulz3r/yap.nvim) — C/C++ project workflow bits for Neovim.
+- [cvim](https://github.com/soulz3r/cvim) — my Neovim configuration.
 
-- [SoulKeys](https://github.com/soulz3r/soulkeys) — An Android keyboard with custom layouts and editing controls.
-- [nvim-android](https://github.com/soulz3r/nvim-android) — Bringing embedded Neovim to Android.
-
-### Things I keep chasing
-
-- Software that behaves predictably.
-- Controls that do exactly what they say.
-- Interfaces where the little interactions feel right.
-- Tools that solve a problem without becoming the problem.
-
-### A known issue
+## a completely normal development process
 
 <details>
-<summary><strong>One last adjustment™</strong></summary>
+<summary>this is probably fine</summary>
 
-A typical development session:
-
-1. The feature works.
-2. Something feels slightly off.
-3. That something gets its own investigation.
-4. The investigation becomes an improvement.
-5. The improvement needs testing.
-6. Somehow, we are discussing the original feature again.
-
-**Current status:** the definition of "finished" is still being negotiated.
+1. make the thing.
+2. notice the spacing is weird.
+3. fix the spacing.
+4. notice the transition is weird now.
+5. fix the transition.
+6. discover the settings screen has a different problem.
+7. redesign the settings screen.
+8. return to step 1 for reasons nobody can explain.
 
 </details>
 
-### A little colour
+<details>
+<summary>release checklist</summary>
 
-This page borrows its visual language from [minmax.nvim](https://github.com/soulz3r/minmax.nvim), especially its Phosphor variant.
+- [ ] it works
+- [ ] it still works after the last tiny change
+- [ ] the tiny change did not create three new tiny changes
+- [ ] stop opening the project to "just check one thing"
 
-```diff
-+ PHOSPHOR    #B8E49B
-+ BRIGHT      #D7E9C3
-+ ACTIVE      #91DF79
-```
+</details>
+
+## minmax phosphor
+
+the colours i keep dragging into everything:
 
 ```ini
 background = #151822
 foreground = #C6CAD8
+phosphor   = #B8E49B
+bright     = #D7E9C3
+active     = #91DF79
 cyan       = #83D9D0
 blue       = #8DBCF0
 violet     = #BDA7F2
@@ -77,6 +77,5 @@ yellow     = #E8D58E
 ---
 
 <div align="center">
-  <sub>I'd rather let the things I make do the talking.</sub><br>
-  <sub>Some are finished. Some are still arguing with me.</sub>
+  <sub>if something here looks unfinished, it might be. if it looks finished, give it a minute.</sub>
 </div>
