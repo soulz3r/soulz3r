@@ -58,13 +58,14 @@ jobs:
       - name: Generate featured repository cards
         env:
           GITHUB_TOKEN: ${{ secrets.CONTRIBUTIONS_TOKEN }}
+          CONTRIBUTIONS_TOKEN: ${{ secrets.CONTRIBUTIONS_TOKEN }}
         run: python scripts/generate_project_cards.py --username "soulz3r" --out-dir "assets"
 
       - name: Commit refreshed panels
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/live-*.svg assets/card-*.svg
+          git add assets/live-*.svg assets/card-*.svg assets/sec-work-*.svg
           if ! git diff --cached --quiet; then
             git commit -m "chore: refresh live GitHub panels"
             git push

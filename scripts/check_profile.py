@@ -121,6 +121,13 @@ def main() -> None:
                 fail("gitskins-widgets.yml must map CONTRIBUTIONS_TOKEN to PROFILE_GITHUB_TOKEN.")
             if "CONTRIBUTIONS_TOKEN: ${{ secrets.CONTRIBUTIONS_TOKEN }}" not in workflow:
                 fail("gitskins-widgets.yml must pass CONTRIBUTIONS_TOKEN to contribution-calendar requests.")
+            card_step = workflow.split("- name: Generate featured repository cards", 1)[1].split(
+                "- name: Commit refreshed panels", 1
+            )[0]
+            if "CONTRIBUTIONS_TOKEN: ${{ secrets.CONTRIBUTIONS_TOKEN }}" not in card_step:
+                fail("The featured-card generator must receive the private-repository read token.")
+            if "git add assets/live-*.svg assets/card-*.svg assets/sec-work-*.svg" not in workflow:
+                fail("The refresh workflow must stage generated section-header SVGs.")
         if filename.endswith("snake.yml") and "github_token: ${{ secrets.CONTRIBUTIONS_TOKEN }}" not in workflow:
             fail("snake.yml must pass CONTRIBUTIONS_TOKEN to the contribution-grid action.")
 
