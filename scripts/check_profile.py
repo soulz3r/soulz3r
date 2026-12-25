@@ -85,10 +85,12 @@ def main() -> None:
         fail("README still references removed live-stat or contribution graphics.")
 
     svg_files = sorted(ASSETS.glob("*.svg"))
+    svg_set = set(svg_files)
     referenced_files = {ROOT / ref.removeprefix("./") for ref in references}
-    if set(svg_files) != referenced_files:
-        orphaned = sorted(str(p.relative_to(ROOT)) for p in set(svg_files) - referenced_files)
-        fail(f"Unreferenced SVG assets remain: {orphaned}")
+    missing = sorted(str(p.relative_to(ROOT)) for p in referenced_files - svg_set)
+    orphaned = sorted(str(p.relative_to(ROOT)) for p in svg_set - referenced_files)
+    if missing or orphaned:
+        fail(f"SVG asset mismatch. Missing={missing}; unreferenced={orphaned}")
 
     for path in svg_files:
         parse_svg(path)
